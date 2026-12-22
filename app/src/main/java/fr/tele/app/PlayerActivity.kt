@@ -78,7 +78,7 @@ class PlayerActivity : Activity() {
 
     /** The channel to play, or for a sign-in the first channel of that account. */
     private fun findChannel(): Channel? {
-        val list = runCatching { ChannelStore.embedded(this) }.getOrNull() ?: return null
+        val list = runCatching { ChannelStore.current(this) }.getOrNull() ?: return null
         val id = intent.getStringExtra(EXTRA_CHANNEL_ID)
         return account?.let { Accounts.channels(list, it).firstOrNull() } ?: list.visible.firstOrNull { it.id == id }
     }
@@ -278,8 +278,6 @@ class PlayerActivity : Activity() {
         listenForBack(overPage = false)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }
-
-    // ------------------------------------------------------------- lifecycle
 
     // ------------------------------------------------------------------ back
 
