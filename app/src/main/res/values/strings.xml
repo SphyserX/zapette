@@ -28,6 +28,7 @@
     <string name="account_hint_direct">Acceptez les cookies, entrez votre e-mail et votre mot de passe, puis revenez aux comptes.</string>
     <string name="account_hint_stay">Acceptez les cookies, cochez « Rester connecté », puis revenez aux comptes une fois connecté.</string>
     <string name="account_hint_from_channel">Acceptez les cookies, touchez « Se connecter » dans la page, entrez votre e-mail, puis revenez aux comptes.</string>
+    <string name="resume_channel">Reprendre %1$s</string>
     <string name="row_description">%1$s, chaîne %2$d. En ce moment : %3$s, jusqu\'à %4$s</string>
     <string name="account_signed_in">Connecté</string>
     <string name="account_signed_out">Non connecté</string>

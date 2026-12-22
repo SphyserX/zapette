@@ -112,6 +112,21 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
     fun guideTablet() = guide("guide-tablet")
 
+    /** The same home once a channel was watched. */
+    private fun resume(name: String, channel: String = "arte") {
+        LastChannel.set(org.robolectric.RuntimeEnvironment.getApplication(), channel)
+        guide(name)
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
+    fun resumePhone() = resume("resume-phone")
+
+    @Test @Config(qualifiers = "w360dp-h740dp-port-xxhdpi", fontScale = 1.5f)
+    fun resumeLargeText() = resume("resume-large-text", "rmcdecouverte")
+
+    @Test @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
+    fun resumeTablet() = resume("resume-tablet")
+
     private fun accounts(name: String) {
         val activity = Robolectric.buildActivity(AccountsActivity::class.java).setup().get()
         save(activity.window.decorView, name)

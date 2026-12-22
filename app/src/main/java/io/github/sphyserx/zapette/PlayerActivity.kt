@@ -212,6 +212,7 @@ class PlayerActivity : Activity() {
                     return
                 }
                 autoFullscreen.finish()
+                if (account == null) LastChannel.set(this@PlayerActivity, channel.id)
                 customView = view
                 customViewCallback = callback
                 screen.enterFullscreen(view)

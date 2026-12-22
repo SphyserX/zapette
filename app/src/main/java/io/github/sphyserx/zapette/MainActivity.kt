@@ -23,6 +23,8 @@ class MainActivity : Activity() {
     private var pendingRelease: Release? = null
     private var waitingForPermission = false
     private val rows = ArrayList<ChannelRow>()
+    private lateinit var resumeSlot: FrameLayout
+    private var resume: ChannelRow? = null
     private lateinit var listSlot: FrameLayout
     private var shown: List<Channel>? = null
     private lateinit var offline: TextView
@@ -30,10 +32,11 @@ class MainActivity : Activity() {
     private val everyMinute = object : Runnable {
         override fun run() {
             showChannels()
+            showResume()
             showProgrammes()
             offline.setVisible(!isOnline())
             // The screen may have been closed by the time the list arrives.
-            ChannelStore.refresh(this@MainActivity) { if (!isDestroyed && showChannels()) showProgrammes() }
+            ChannelStore.refresh(this@MainActivity) { if (!isDestroyed && showChannels()) { showResume(); showProgrammes() } }
             Guide.load(this@MainActivity) { showProgrammes() }
             clock.postDelayed(this, 60_000)
         }
@@ -99,9 +102,19 @@ class MainActivity : Activity() {
         listSlot.removeAllViews()
         listSlot.addView(
             if (channels.isEmpty()) label(getString(R.string.channels_error), 18f, Palette.TEXT_MUTED)
-            else guide(channels, resources.configuration.screenWidthDp)
+            else guide(channels)
         )
         return true
+    }
+
+    /** The last channel watched, above the list. Follows the channel list, and what was watched since. */
+    private fun showResume() {
+        val channel = LastChannel.find(this, shown.orEmpty())
+        if (channel == resume?.channel) return
+        resume = channel?.let { ChannelRow(this, it, resume = true) { open(it) } }
+        resumeSlot.removeAllViews()
+        resume?.let { resumeSlot.addView(line(listOf(it), columns())) }
+        resumeSlot.setVisible(resume != null)
     }
 
     private fun buildContent(): ScrollView {
@@ -124,6 +137,8 @@ class MainActivity : Activity() {
             setMargins(dp(8), 0, dp(8), dp(12))
         })
 
+        resumeSlot = FrameLayout(this).apply { visibility = View.GONE }
+        column.addView(resumeSlot, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(12) })
         listSlot = FrameLayout(this)
         column.addView(listSlot, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
 
@@ -149,24 +164,30 @@ class MainActivity : Activity() {
     }
 
     /** The guide in TNT order: one column on a phone, two or three on a tablet. */
-    private fun guide(channels: List<Channel>, widthDp: Int): LinearLayout {
-        val columns = (widthDp / 400).coerceIn(1, 3)
+    private fun guide(channels: List<Channel>): LinearLayout {
+        val columns = columns()
         val guide = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        for (line in channels.chunked(columns)) {
-            val row = LinearLayout(this).apply { isBaselineAligned = false }
-            for (c in 0 until columns) {
-                val lp = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (c > 0) marginStart = dp(16) }
-                val channel = line.getOrNull(c)
-                row.addView(channel?.let { ChannelRow(this, it) { open(it) }.also(rows::add) } ?: View(this), lp)
-            }
+        for (some in channels.chunked(columns)) {
+            val row = line(some.map { ChannelRow(this, it) { open(it) }.also(rows::add) }, columns)
             guide.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(8) })
         }
         return guide
     }
 
+    private fun columns() = (resources.configuration.screenWidthDp / 400).coerceIn(1, 3)
+
+    /** Puts [items] side by side in [columns] columns of equal width, the last ones left empty when there are fewer. */
+    private fun line(items: List<View>, columns: Int) = LinearLayout(this).apply {
+        isBaselineAligned = false
+        for (c in 0 until columns) {
+            val lp = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (c > 0) marginStart = dp(16) }
+            addView(items.getOrNull(c) ?: View(context), lp)
+        }
+    }
+
     /** Matches the lines with the time: programme, progress and picture. */
     internal fun showProgrammes(now: Long = System.currentTimeMillis(), data: GuideData = Guide.current) {
-        for (row in rows) row.bind(data.at(row.channel.guide, now), now)
+        for (row in rows + listOfNotNull(resume)) row.bind(data.at(row.channel.guide, now), now)
     }
 
     private fun open(channel: Channel) {

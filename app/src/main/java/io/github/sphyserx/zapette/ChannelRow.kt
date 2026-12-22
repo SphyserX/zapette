@@ -20,8 +20,17 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-/** One line of the guide: a preview of what is on, the channel, the programme and how far it is. */
-class ChannelRow(context: Context, val channel: Channel, onOpen: () -> Unit) : LinearLayout(context) {
+/**
+ * One line of the guide: a preview of what is on, the channel, the programme and how far it is.
+ * With [resume], the same line stands out as the shortcut to the last channel.
+ */
+class ChannelRow(
+    context: Context,
+    val channel: Channel,
+    resume: Boolean = false,
+    onOpen: () -> Unit,
+) : LinearLayout(context) {
+    private val name = if (resume) context.getString(R.string.resume_channel, channel.name) else channel.name
     private val picture = FaceCropImageView(context).apply {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
@@ -41,7 +50,11 @@ class ChannelRow(context: Context, val channel: Channel, onOpen: () -> Unit) : L
     init {
         orientation = HORIZONTAL
         gravity = Gravity.TOP // pictures and names line up across a tablet's columns
-        background = pressable(Palette.GROUND, context.dp(16).toFloat())
+        background = if (resume) {
+            pressable(Palette.SURFACE, context.dp(16).toFloat(), context.dp(1), Palette.OUTLINE)
+        } else {
+            pressable(Palette.GROUND, context.dp(16).toFloat())
+        }
         isClickable = true
         isFocusable = true
         setOnClickListener { onOpen() }
@@ -52,7 +65,7 @@ class ChannelRow(context: Context, val channel: Channel, onOpen: () -> Unit) : L
             orientation = VERTICAL
             addView(LinearLayout(context).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                addView(text(channel.name, 18f, Palette.TEXT).apply { typeface = MEDIUM })
+                addView(text(name, if (resume) 20f else 18f, Palette.TEXT, lines = if (resume) 3 else 1).apply { typeface = MEDIUM })
                 if (channel.mode == ChannelMode.EXTERNAL) {
                     addView(text(context.getString(R.string.official_app), 14f, Palette.TEXT_MUTED),
                         LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = context.dp(10) })
@@ -94,13 +107,13 @@ class ChannelRow(context: Context, val channel: Channel, onOpen: () -> Unit) : L
         title.setVisible(programme != null)
         timing.setVisible(programme != null)
         val description = if (programme == null) {
-            context.getString(R.string.tile_description, channel.number, channel.name)
+            context.getString(R.string.tile_description, channel.number, name)
         } else {
             val end = TIME.format(Instant.ofEpochMilli(programme.end).atZone(ZoneId.systemDefault()))
             title.text = programme.title
             until.text = end
             progress.progress = (programme.progress(now) * 1000).toInt()
-            context.getString(R.string.row_description, channel.name, channel.number, programme.title, end)
+            context.getString(R.string.row_description, name, channel.number, programme.title, end)
         }
         contentDescription = if (channel.mode == ChannelMode.EXTERNAL) {
             description + ", " + context.getString(R.string.opens_official_app)
