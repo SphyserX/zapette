@@ -22,6 +22,7 @@ class MainActivity : Activity() {
     private lateinit var updateBanner: UpdateBanner
     private var pendingRelease: Release? = null
     private var waitingForPermission = false
+    private var installing = false
     private val rows = ArrayList<ChannelRow>()
     private lateinit var resumeSlot: FrameLayout
     private var resume: ChannelRow? = null
@@ -63,10 +64,13 @@ class MainActivity : Activity() {
             waitingForPermission = false
             startUpdate(release)
         }
+        // Back from Android's installation window with this version still running: offer the update again.
+        if (installing && release != null) showUpdate(release)
     }
 
     internal fun showUpdate(release: Release) {
         pendingRelease = release
+        installing = false
         updateBanner.showAvailable(release) { startUpdate(release) }
     }
 
@@ -77,13 +81,21 @@ class MainActivity : Activity() {
             val _ = runCatching { startActivity(Updater.installPermissionIntent(this)) }
             return
         }
-        Updater.downloadAndInstall(this, release) { state ->
-            when (state) {
-                is Updater.State.Downloading -> updateBanner.showMessage(getString(R.string.update_downloading, state.percent))
-                Updater.State.Installing -> updateBanner.showMessage(getString(R.string.update_installing))
-                is Updater.State.Failed -> updateBanner.showFailed {
+        Updater.downloadAndInstall(this, release) { showUpdateState(release, it) }
+    }
+
+    internal fun showUpdateState(release: Release, state: Updater.State) {
+        when (state) {
+            is Updater.State.Downloading -> updateBanner.showMessage(getString(R.string.update_downloading, state.percent))
+            Updater.State.Installing -> {
+                installing = true
+                updateBanner.showMessage(getString(R.string.update_installing))
+            }
+            is Updater.State.Failed -> {
+                installing = false
+                updateBanner.showFailed {
                     val _ = runCatching {
-                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(state.release.pageUrl)))
+                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(release.pageUrl)))
                     }
                 }
             }
