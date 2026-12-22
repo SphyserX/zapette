@@ -20,7 +20,8 @@ mot de passe : on se connecte soi-même dans les pages des chaînes.
 Le bouton **Comptes** de l'accueil ouvre la page de connexion officielle de TF1+, france.tv, M6+ et RMC+.
 La session est commune à toutes les chaînes d'un même site.
 
-Une chaîne passe en plein écran dès que sa vidéo démarre. Retour ramène à la liste des chaînes.
+Une chaîne affiche son numéro et son nom, puis passe en plein écran dès que sa vidéo démarre. La page du
+site n'apparaît que si elle attend quelque chose : cookies, connexion ou message. Retour ramène à la liste des chaînes.
 
 ## Mettre à jour
 
@@ -75,6 +76,9 @@ Les chaînes sont dans `app/src/main/assets/channels.json` :
 Un fichier invalide est refusé en entier. Après modification : recompiler et publier une version.
 
 ## Dépannage
+
+TF1+ affiche « Un bloqueur de publicité empêche la lecture » quand le réseau filtre les pubs (DNS privé,
+Pi-hole, AdGuard) : il faut exclure l'appareil du filtrage.
 
 `adb logcat -s Tele` affiche les erreurs de chargement et les demandes DRM refusées.
 

@@ -12,11 +12,16 @@ import android.webkit.WebView
  * with a transparent layer; one tap sent to that layer, which nothing under it receives, lets the
  * page make the request. The player, its controls and its ads stay untouched.
  */
-class AutoFullscreen(private val web: WebView) {
+class AutoFullscreen(
+    private val web: WebView,
+    /** The page is waiting for the viewer (cookies, sign-in, message) or is taking too long. */
+    private val onNeedsViewer: () -> Unit,
+) {
 
     private var active = false
     private var done = false
     private var taps = 0
+    private var looks = 0
     private val look = Runnable { look() }
 
     fun start() {
@@ -40,9 +45,13 @@ class AutoFullscreen(private val web: WebView) {
         if (!active) return
         web.evaluateJavascript(FIND_PLAYER_JS) { answer ->
             if (!active) return@evaluateJavascript
+            if (answer == "\"ask\"" || ++looks == MAX_HIDDEN_LOOKS) onNeedsViewer()
             if (answer == "\"tap\"") {
                 tap()
-                if (++taps >= MAX_TAPS) return@evaluateJavascript finished()
+                if (++taps >= MAX_TAPS) {
+                    onNeedsViewer()
+                    return@evaluateJavascript finished()
+                }
             }
             web.postDelayed(look, PERIOD_MS)
         }
@@ -63,14 +72,17 @@ class AutoFullscreen(private val web: WebView) {
     private companion object {
         const val PERIOD_MS = 900L
         const val MAX_TAPS = 4
+        const val MAX_HIDDEN_LOOKS = 16 // about 15 seconds
 
         /**
          * Answers "tap" once a large video is playing, or a large known embedded player is visible,
-         * and nothing (cookie notice, menu) covers its centre. Answers "wait" otherwise.
+         * and nothing (cookie notice, menu) covers its centre. Answers "ask" when the page shows a
+         * cookie notice, a sign-in button or an ad-blocker message, and "wait" otherwise.
          */
         val FIND_PLAYER_JS = """
             (function () {
               if (document.fullscreenElement) return 'full';
+              if (/bloqueur de publicit/i.test(document.body ? document.body.innerText : '')) return 'ask';
               var nodes = [];
               (function walk(root) {
                 root.querySelectorAll('*').forEach(function (e) {
@@ -80,6 +92,18 @@ class AutoFullscreen(private val web: WebView) {
               })(document);
               function up(e) { return e.parentElement || (e.getRootNode && e.getRootNode().host) || null; }
               function within(e, box) { for (; e; e = up(e)) if (e === box) return true; return false; }
+              function waiting() {
+                var ask = /^(tout accepter|accepter|j['’]accepte|se connecter|s['’]inscrire|créer un compte)( →)?$/i, found = false;
+                (function walk(root) {
+                  root.querySelectorAll('*').forEach(function (e) {
+                    if (found) return;
+                    if (e.shadowRoot) walk(e.shadowRoot);
+                    if (/^(BUTTON|A|SPAN|DIV)$/.test(e.tagName) && e.childElementCount < 3 &&
+                      ask.test((e.textContent || '').trim()) && e.getClientRects().length) found = true;
+                  });
+                })(document);
+                return found ? 'ask' : 'wait';
+              }
               function area(e) { var r = e.getBoundingClientRect(); return r.width * r.height; }
               function large(e) {
                 var r = e.getBoundingClientRect();
@@ -87,11 +111,11 @@ class AutoFullscreen(private val web: WebView) {
               }
               function playing(e) {
                 return e.tagName === 'VIDEO' ? !e.paused && e.readyState > 2 && e.currentTime > 0
-                  : /^https:\/\/([a-z0-9-]+\.)*dailymotion\.com\//.test(e.src);
+                  : /^https:\/\/(([a-z0-9-]+\.)*dailymotion\.com|([a-z0-9-]+-)?player\.[a-z0-9.-]+)\//.test(e.src);
               }
               var media = nodes.filter(function (e) { return large(e) && playing(e); })
                 .sort(function (a, b) { return area(b) - area(a); })[0];
-              if (!media) return 'wait';
+              if (!media) return waiting();
 
               // Embedded player: its own page API gives the sound and the whole picture. Stops as soon as the
               // sound is on, so a later choice by the viewer is kept.
@@ -116,7 +140,7 @@ class AutoFullscreen(private val web: WebView) {
                 if (Math.abs(p.width - r.width) <= r.width * 0.05 && Math.abs(p.height - r.height) <= r.height * 0.1) box = e;
               }
               var hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-              if (!hit || !(within(hit, box) || within(box, hit))) return 'wait';
+              if (!hit || !(within(hit, box) || within(box, hit))) return waiting();
 
               var layer = document.createElement('div');
               layer.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2147483647;background:transparent';

@@ -62,6 +62,7 @@ class PlayerActivity : Activity() {
     private lateinit var errorPanel: LinearLayout
     private lateinit var errorText: TextView
     private lateinit var fullscreenHolder: FrameLayout
+    private var tuning: View? = null
 
     private var customView: View? = null
     internal val isFullscreen: Boolean get() = customView != null
@@ -87,7 +88,7 @@ class PlayerActivity : Activity() {
         buildViews()
         setContentView(root)
         configureWebView()
-        if (account == null) autoFullscreen = AutoFullscreen(web)
+        if (account == null) autoFullscreen = AutoFullscreen(web, onNeedsViewer = ::showPage)
         load()
     }
 
@@ -162,11 +163,45 @@ class PlayerActivity : Activity() {
         content.addView(stage, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
 
         root.addView(content, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        if (account == null) {
+            tuning = buildTuningScreen().also { root.addView(it, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) }
+        }
         fullscreenHolder = FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK)
             visibility = View.GONE
         }
         root.addView(fullscreenHolder, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+    }
+
+    /** Shown like a TV changing channel, over the page, until the video fills the screen. */
+    private fun buildTuningScreen() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        setBackgroundColor(Color.BLACK)
+        isClickable = true // keeps touches off the page underneath
+        addView(TextView(context).apply {
+            text = channel.number.toString()
+            setTextColor(Palette.TEXT)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 72f)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            includeFontPadding = false
+        }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        addView(TextView(context).apply {
+            text = channel.name
+            setTextColor(Palette.TEXT)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(8) })
+        addView(ProgressBar(context).apply {
+            indeterminateTintList = android.content.res.ColorStateList.valueOf(Palette.TEXT_MUTED)
+        }, LinearLayout.LayoutParams(dp(32), dp(32)).apply { topMargin = dp(32) })
+    }
+
+    /** Uncovers the page: it needs the viewer, or the video is already full screen. */
+    private fun showPage() {
+        tuning?.let { root.removeView(it) }
+        tuning = null
     }
 
     private fun buildErrorPanel(): LinearLayout = LinearLayout(this).apply {
@@ -192,6 +227,7 @@ class PlayerActivity : Activity() {
     }
 
     private fun showError(message: String) {
+        showPage()
         errorText.text = message
         errorPanel.setVisible(true)
         progress.visibility = View.INVISIBLE
@@ -230,6 +266,12 @@ class PlayerActivity : Activity() {
             override fun onPageFinished(view: WebView, url: String?) {
                 progress.visibility = View.INVISIBLE
                 if (!mainFrameFailed) errorPanel.setVisible(false)
+                CookieManager.getInstance().flush()
+            }
+
+            /** Also runs when a page signs in without reloading: the session is saved at once. */
+            override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+                CookieManager.getInstance().flush()
             }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -272,6 +314,7 @@ class PlayerActivity : Activity() {
                     return
                 }
                 autoFullscreen?.finished()
+                showPage()
                 customView = view
                 customViewCallback = callback
                 fullscreenHolder.addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
