@@ -12,7 +12,9 @@ Télé ouvre les pages officielles des chaînes, rien d'autre. Une proposition e
 - bloque ou saute les publicités ;
 - se fait passer pour un autre navigateur ;
 - lit, enregistre ou transmet un mot de passe ;
-- ajoute un traceur, des statistiques ou un serveur.
+- ajoute un traceur, des statistiques ou un serveur ;
+- rend l'appli payante ou y ajoute de la publicité ;
+- ajoute le logo d'une chaîne.
 
 L'appli s'adresse à quelqu'un qui n'est pas à l'aise avec la technique : un écran, une action, des phrases simples.
 

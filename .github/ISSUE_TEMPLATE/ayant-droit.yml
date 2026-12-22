@@ -1,0 +1,28 @@
+name: Demande d'un éditeur ou d'un ayant droit
+description: Faire retirer une chaîne ou un contenu
+title: "[Ayant droit] "
+labels: [ayant droit]
+body:
+  - type: markdown
+    attributes:
+      value: "Cette issue est publique. N'y mettez ni coordonnées personnelles ni document confidentiel."
+  - type: input
+    id: contenu
+    attributes:
+      label: Chaîne ou contenu concerné
+    validations:
+      required: true
+  - type: input
+    id: qualite
+    attributes:
+      label: Votre qualité
+      placeholder: "Exemple : éditeur de la chaîne, titulaire des droits sur l'image"
+    validations:
+      required: true
+  - type: textarea
+    id: demande
+    attributes:
+      label: Votre demande
+      description: Ce qui pose problème et ce que vous souhaitez.
+    validations:
+      required: true

@@ -5,6 +5,9 @@
 **Télé**, une appli Android pour regarder les chaînes gratuites de la TNT en direct. On voit ce qui passe, on touche une
 chaîne, elle s'ouvre en plein écran.
 
+> **Projet indépendant.** Télé n'est ni éditée, ni approuvée, ni soutenue par les chaînes citées ou leurs groupes. Elle
+> ouvre leurs pages officielles, c'est tout. Les noms des chaînes appartiennent à leurs propriétaires.
+
 <p>
   <img src="docs/accueil.png" width="260" alt="Accueil : une ligne par chaîne avec le programme en cours">
   <img src="docs/comptes.png" width="260" alt="Écran Comptes : un bouton Se connecter par site">
@@ -89,9 +92,18 @@ Réservé au détenteur de la clé de signature (`keystore.properties` et `keyst
 Les programmes viennent de [XML TV Fr](https://github.com/racacax/XML-TV-Fr), un projet bénévole. L'appli lit son fichier
 directement, sans copie dans ce dépôt. S'il est indisponible, l'accueil affiche les chaînes seules.
 
+## Éditeurs et ayants droit
+
+Vous éditez une chaîne, un site ou un contenu cité ici, et sa présence vous pose problème ?
+[Ouvrez une issue](https://github.com/SphyserX/zapette/issues/new?template=ayant-droit.yml) en indiquant la chaîne ou le
+contenu concerné. Sur demande de son éditeur, une chaîne est retirée du projet et de la version suivante de l'appli.
+
+## Gratuite, sans pub
+
+L'appli est gratuite et le restera : pas de version payante, pas d'abonnement, pas de publicité ajoutée. Les seules pubs
+sont celles des sites des chaînes, laissées telles quelles.
+
 ## Licence
 
 [PolyForm Noncommercial 1.0.0](LICENSE.md) : vous pouvez utiliser, modifier et partager le code, sauf pour un usage
 commercial.
-
-Projet indépendant, sans lien avec les chaînes citées. Leurs noms appartiennent à leurs propriétaires.
