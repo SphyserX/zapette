@@ -58,15 +58,16 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      # AutoFullscreenDeviceTest attend une vraie chaîne : les directs sont réservés à la France,
-      # il se lance donc à la main depuis une connexion française.
+      # Deux tests se lancent à la main, voir CONTRIBUTING.md : AutoFullscreenDeviceTest a besoin d'une
+      # connexion en France, et everyWebChannelOpens ouvre toutes les chaînes, ce que l'émulateur sans
+      # carte graphique ne supporte pas toujours.
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: sh gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=fr.tele.app.AutoFullscreenDeviceTest
+          script: sh gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=fr.tele.app.AutoFullscreenDeviceTest,fr.tele.app.PlayerDeviceTest#everyWebChannelOpens
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

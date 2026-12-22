@@ -39,9 +39,13 @@ sh gradlew connectedDebugAndroidTest        # avec un appareil ou un émulateur
 
 Les tests JVM simulent Android : ils ne prouvent rien sur la lecture d'une chaîne. Un changement du lecteur
 (`PlayerActivity`, `AutoFullscreen`) s'essaie sur un appareil, avec au moins une chaîne de chaque site.
-`AutoFullscreenDeviceTest` a besoin d'une connexion en France.
 
-GitHub relance la compilation, le lint et les tests sur chaque proposition.
+GitHub relance la compilation, le lint et les tests sur chaque proposition, sauf deux tests à lancer vous-même si vous
+touchez au lecteur :
+
+- `AutoFullscreenDeviceTest`, qui a besoin d'une connexion en France ;
+- `PlayerDeviceTest.everyWebChannelOpens`, qui ouvre toutes les chaînes et fait parfois planter un émulateur sans carte
+  graphique.
 
 ## Où se trouve quoi
 
