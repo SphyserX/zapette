@@ -18,8 +18,8 @@ android {
         applicationId = "io.github.sphyserx.zapette"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.0.1"
+        versionCode = 8
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
