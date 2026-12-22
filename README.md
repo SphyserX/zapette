@@ -97,7 +97,8 @@ chez tout le monde sans nouvelle version, essayez-le donc avant. Augmentez `vers
 ### Publier une version
 
 Réservé au détenteur de la clé de signature (`keystore.properties` et `keystore/`, jamais dans git). Augmentez
-`versionCode` et `versionName` dans `app/build.gradle.kts`, puis lancez `bash tools/release.sh`.
+`versionCode` et `versionName` dans `app/build.gradle.kts`, puis lancez `bash tools/release.sh`, ou
+`bash tools/release.sh --pre` pour une pré-version, que l'appli ne propose pas.
 
 ## Guide des programmes
 
