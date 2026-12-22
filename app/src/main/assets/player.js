@@ -116,9 +116,20 @@
     return player;
   }
 
+  /** The element in front at that point, inside shadow roots too: the document alone answers with their host. */
+  function frontElement(x, y) {
+    let front = document.elementFromPoint(x, y);
+    while (front && front.shadowRoot) {
+      const inner = front.shadowRoot.elementFromPoint(x, y);
+      if (!inner || inner === front) break;
+      front = inner;
+    }
+    return front;
+  }
+
   function isCovered(media, player) {
     const { left, top, width, height } = media.getBoundingClientRect();
-    const front = document.elementFromPoint(left + width / 2, top + height / 2);
+    const front = frontElement(left + width / 2, top + height / 2);
     return !front || !(isInside(front, player) || isInside(player, front));
   }
 

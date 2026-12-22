@@ -244,18 +244,17 @@ stateTest('PLAYER', 'a player inside a shadow root', async () => {
   assert.equal(await page.evaluate(`(${host})().querySelector('video').muted`), false);
 });
 
-test('a banner inside the same shadow root as the video hides the player',
-  { todo: 'defect: isCovered() uses document.elementFromPoint, which only returns the shadow host' },
-  async () => {
-    const page = await openPlaying(SHADOW_PAGE);
-    await page.evaluate(() => {
-      const banner = document.createElement('div');
-      banner.style.cssText = 'position:fixed;inset:0;z-index:5;background:white';
-      banner.innerHTML = '<button>Tout accepter</button>';
-      document.getElementById('host').shadowRoot.append(banner);
-    });
-    assert.equal(await look(page, true), 'COOKIES');
+stateTest('COOKIES', 'a notice inside the same shadow root as the video hides the player', async () => {
+  const page = await openPlaying(SHADOW_PAGE);
+  await page.evaluate(() => {
+    const banner = document.createElement('div');
+    banner.style.cssText = 'position:fixed;inset:0;z-index:5;background:white';
+    banner.innerHTML = '<button>Tout accepter</button>';
+    document.getElementById('host').shadowRoot.append(banner);
   });
+  await assertReports(page, 'COOKIES');
+  assert.equal(await layers(page), 0);
+});
 
 // ---- Full screen fit
 

@@ -49,7 +49,7 @@ npx playwright install chromium              # la première fois
 npm test
 ```
 
-Chaque état listé en tête de `player.js` doit avoir au moins un cas. Un test marqué `todo` montre un défaut connu.
+Chaque état listé en tête de `player.js` doit avoir au moins un cas.
 
 Les tests JVM simulent Android : ils ne prouvent rien sur la lecture d'une chaîne. Un changement du lecteur
 (`PlayerActivity`, `AutoFullscreen`, `player.js`) s'essaie sur un appareil, avec au moins une chaîne de chaque site.
