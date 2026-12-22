@@ -4,7 +4,17 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
   - package-ecosystem: gradle
     directory: /
     schedule:
       interval: monthly
+    groups:
+      gradle:
+        patterns: ["*"]
+    # Gradle, the Android plugin and Kotlin move together: major versions are raised by hand.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

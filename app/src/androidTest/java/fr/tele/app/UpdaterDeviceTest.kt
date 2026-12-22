@@ -6,14 +6,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Reads a real release from GitHub with Android's own HTTP stack. Needs a network. */
+/** Reads and downloads real files from GitHub with Android's own HTTP stack. Needs a network. */
 @RunWith(AndroidJUnit4::class)
 class UpdaterDeviceTest {
 
     @Test
-    fun readsAReleaseFromGithub() {
-        val body = Updater.httpGet("https://api.github.com/repos/${AppConfig.GITHUB_REPO}/releases/tags/v0.1.0")
-        assertEquals("v0.1.0", org.json.JSONObject(body).getString("tag_name"))
+    fun readsAFileFromGithub() {
+        // Not the releases API: it limits anonymous calls per address, and CI machines share theirs.
+        val body = Updater.httpGet("https://raw.githubusercontent.com/${AppConfig.GITHUB_REPO}/main/app/src/main/assets/channels.json")
+        assertEquals("tf1", ChannelParser.parse(body).visible.first().id)
     }
 
     @Test
