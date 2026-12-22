@@ -14,6 +14,7 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import java.util.concurrent.Executors
 
 /**
@@ -118,10 +119,11 @@ object Updater {
         throw IOException("too many redirects")
     }
 
-    private fun download(context: Context, release: Release, progress: (Int) -> Unit): File {
+    internal fun download(context: Context, release: Release, progress: (Int) -> Unit): File {
         val dir = File(context.cacheDir, "update").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         val file = File(dir, "tele-${release.version}.apk")
+        val sha = MessageDigest.getInstance("SHA-256")
         val c = open(release.apkUrl)
         try {
             if (c.responseCode != 200) throw IOException("HTTP ${c.responseCode}")
@@ -135,6 +137,7 @@ object Updater {
                         val n = input.read(buf)
                         if (n < 0) break
                         out.write(buf, 0, n)
+                        sha.update(buf, 0, n)
                         done += n
                         if (done > 200L * 1024 * 1024) throw IOException("file too large")
                         val p = if (total > 0) (done * 100 / total).toInt().coerceIn(0, 100) else 0
@@ -144,6 +147,11 @@ object Updater {
             }
         } finally {
             c.disconnect()
+        }
+        val actual = sha.digest().joinToString("") { "%02x".format(it) }
+        if (release.sha256 != null && release.sha256 != actual) {
+            file.delete()
+            throw IOException("checksum mismatch")
         }
         return file
     }

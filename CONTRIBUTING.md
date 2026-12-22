@@ -1,0 +1,65 @@
+# Participer
+
+Les questions, les bugs et les idées passent par les [issues](https://github.com/SphyserX/zapette/issues).
+Pour un changement important, ouvrez d'abord une issue : on se met d'accord avant que vous passiez du temps dessus.
+
+## Les limites du projet
+
+Télé ouvre les pages officielles des chaînes, rien d'autre. Une proposition est refusée si elle :
+
+- extrait ou rediffuse un flux vidéo ;
+- contourne un DRM, un compte obligatoire ou une restriction de pays ;
+- bloque ou saute les publicités ;
+- se fait passer pour un autre navigateur ;
+- lit, enregistre ou transmet un mot de passe ;
+- ajoute un traceur, des statistiques ou un serveur.
+
+L'appli s'adresse à quelqu'un qui n'est pas à l'aise avec la technique : un écran, une action, des phrases simples.
+
+## Mettre le projet en route
+
+Il faut un JDK 17 ou 21 et le SDK Android (platform 35, build-tools 35.0.0).
+
+```sh
+git clone https://github.com/SphyserX/zapette.git
+cd zapette
+echo "sdk.dir=/chemin/vers/Android/Sdk" > local.properties
+sh gradlew assembleDebug
+```
+
+L'APK est dans `app/build/outputs/apk/debug/`. Il est signé avec votre clé de test : désinstallez d'abord la version
+officielle, ou utilisez un émulateur.
+
+## Tester
+
+```sh
+sh gradlew testDebugUnitTest lintDebug      # sans appareil
+sh gradlew connectedDebugAndroidTest        # avec un appareil ou un émulateur
+```
+
+Les tests JVM simulent Android : ils ne prouvent rien sur la lecture d'une chaîne. Un changement du lecteur
+(`PlayerActivity`, `AutoFullscreen`) s'essaie sur un appareil, avec au moins une chaîne de chaque site.
+`AutoFullscreenDeviceTest` a besoin d'une connexion en France.
+
+GitHub relance la compilation, le lint et les tests sur chaque proposition.
+
+## Où se trouve quoi
+
+| Fichier | Rôle |
+|---|---|
+| `app/src/main/assets/channels.json` | les chaînes : adresse, couleur, guide |
+| `MainActivity`, `ChannelRow` | l'accueil |
+| `Guide`, `Previews` | les programmes et leurs images |
+| `PlayerActivity`, `AutoFullscreen` | la page d'une chaîne et le plein écran |
+| `Account`, `AccountsActivity` | les comptes et leur état |
+| `Updater`, `Release` | les mises à jour |
+
+## Proposer un changement
+
+1. Partez de `main`, sur une branche à vous.
+2. Un sujet par proposition, avec un test quand c'est possible.
+3. Textes affichés en français, dans `strings.xml`. Commentaires du code en anglais, qui disent ce que fait le code.
+4. Pas de nouvelle dépendance dans l'appli sans en parler avant.
+5. Message de commit : une ligne qui dit ce qui change.
+
+En proposant du code, vous acceptez qu'il soit publié sous la [licence du projet](LICENSE.md).

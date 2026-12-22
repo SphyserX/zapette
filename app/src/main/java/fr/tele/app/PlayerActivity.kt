@@ -10,6 +10,7 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
@@ -22,6 +23,7 @@ import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -44,6 +46,8 @@ class PlayerActivity : Activity() {
         const val EXTRA_ACCOUNT = "account"
         private const val TAG = "Tele"
         private const val ONLINE_CHECK_MS = 2000L
+        private const val RESTART_PAUSE_MS = 30_000L
+        private var lastRestart = -RESTART_PAUSE_MS
 
         /** Pauses every video element of the page when the app leaves the screen. */
         private const val PAUSE_MEDIA_JS =
@@ -89,7 +93,7 @@ class PlayerActivity : Activity() {
         buildViews()
         setContentView(root)
         configureWebView()
-        autoFullscreen = AutoFullscreen(web, ::showPage, ::saveSignIn, watchOnly = account != null)
+        autoFullscreen = AutoFullscreen(web, ::showPage, ::saveSignIn, ::showRefused, watchOnly = account != null)
         load()
     }
 
@@ -211,10 +215,15 @@ class PlayerActivity : Activity() {
         }, LinearLayout.LayoutParams(dp(32), dp(32)).apply { topMargin = dp(32) })
     }
 
+    private fun showRefused() {
+        web.onPause()
+        showError(getString(R.string.error_refused, channel.name))
+    }
+
     private fun saveSignIn(signedIn: Boolean) {
         val site = Accounts.all.firstOrNull { it.domain == channel.drmDomain } ?: return
         // A sign-in page shows its form before signing in: it only ever confirms.
-        if (if (account == null) channel.id in site.openChannels else !signedIn) return
+        if (if (account == null) signedIn && channel.id in site.openChannels else !signedIn) return
         AccountStatus.set(this, site, signedIn)
         if (account != null && signedIn) hintLine?.apply {
             text = getString(R.string.account_done)
@@ -298,6 +307,19 @@ class PlayerActivity : Activity() {
             override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
                 CookieManager.getInstance().flush()
                 account?.let { if (AccountStatus.hasSessionCookie(it)) saveSignIn(true) }
+            }
+
+            /** The page's process was killed or crashed: start over instead of letting Android close the app. */
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                val now = SystemClock.elapsedRealtime()
+                Log.w(TAG, "page process gone, crashed=${detail.didCrash()}")
+                if (now - lastRestart > RESTART_PAUSE_MS) {
+                    lastRestart = now
+                    recreate()
+                } else {
+                    finish()
+                }
+                return true
             }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -397,6 +419,7 @@ class PlayerActivity : Activity() {
             root.postDelayed(retryWhenOnline, ONLINE_CHECK_MS)
             return
         }
+        web.onResume()
         if (web.url == null) web.loadUrl(startUrl) else web.reload()
     }
 

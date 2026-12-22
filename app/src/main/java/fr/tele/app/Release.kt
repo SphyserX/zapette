@@ -20,9 +20,18 @@ data class Version(val major: Int, val minor: Int, val patch: Int) : Comparable<
 }
 
 /** The newest published release, as read from the GitHub API. */
-data class Release(val version: Version, val apkUrl: String, val apkSize: Long, val pageUrl: String)
+data class Release(
+    val version: Version,
+    val apkUrl: String,
+    val apkSize: Long,
+    val pageUrl: String,
+    /** SHA-256 that GitHub computed for the APK, in lower-case hex. */
+    val sha256: String? = null,
+)
 
 object ReleaseParser {
+    private val SHA256 = Regex("^sha256:([0-9a-f]{64})$")
+
     /**
      * Reads GitHub's "latest release" JSON. Returns null when the release is a draft or
      * prerelease, has no valid version tag, or carries no APK served over HTTPS from GitHub.
@@ -37,7 +46,8 @@ object ReleaseParser {
             val url = a.optString("browser_download_url", "")
             if (!a.optString("name", "").endsWith(".apk") || !isGithubDownload(url)) continue
             val page = o.optString("html_url", "").takeIf { ChannelParser.isHttpsUrl(it) } ?: AppConfig.RELEASES_PAGE
-            return Release(version, url, a.optLong("size", -1), page)
+            val sha256 = SHA256.matchEntire(a.optString("digest", "").lowercase())?.groupValues?.get(1)
+            return Release(version, url, a.optLong("size", -1), page, sha256)
         }
         return null
     }

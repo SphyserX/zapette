@@ -1,0 +1,57 @@
+name: Une chaîne ne marche pas
+description: Pas d'image, pas de son, pas de plein écran, connexion demandée à chaque fois…
+title: "[Chaîne] "
+labels: [chaîne]
+body:
+  - type: markdown
+    attributes:
+      value: "Ne mettez jamais de mot de passe, d'adresse e-mail ou de capture où ils sont visibles : les issues sont publiques."
+  - type: input
+    id: chaine
+    attributes:
+      label: Chaîne
+      placeholder: "Exemple : 6 M6"
+    validations:
+      required: true
+  - type: dropdown
+    id: probleme
+    attributes:
+      label: Que se passe-t-il ?
+      multiple: true
+      options:
+        - La vidéo ne démarre pas
+        - Pas de son
+        - Pas de plein écran, ou image coupée
+        - La connexion est redemandée
+        - Message d'erreur affiché par le site
+        - L'appli se ferme
+        - Mauvais programme affiché
+        - Autre
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Détails
+      description: Le message exact affiché, et ce que vous avez fait juste avant.
+  - type: input
+    id: appareil
+    attributes:
+      label: Appareil et version d'Android
+      placeholder: "Exemple : Samsung Galaxy S24, Android 16"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version de Télé
+      placeholder: "Exemple : 1.0.0"
+    validations:
+      required: true
+  - type: checkboxes
+    id: verif
+    attributes:
+      label: Vérifications
+      options:
+        - label: La chaîne marche sur le site officiel, dans le navigateur du même appareil
+        - label: Mon réseau ne bloque pas les publicités (DNS privé, Pi-hole, AdGuard)

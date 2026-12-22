@@ -13,7 +13,7 @@ data class Account(
     /** Official sign-in page, or null when the site only opens it from a channel page. */
     val loginUrl: String?,
     val hint: Int,
-    /** Channels of the site that also play signed out: they say nothing about the account. */
+    /** Channels that sometimes play signed out: a video there does not prove a sign-in. */
     val openChannels: Set<String> = emptySet(),
     /** Name of the cookie the site sets on sign-in, when known. Only its presence is looked at. */
     val sessionCookie: String? = null,

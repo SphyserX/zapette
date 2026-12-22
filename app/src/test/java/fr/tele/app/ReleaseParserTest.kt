@@ -37,6 +37,17 @@ class ReleaseParserTest {
     }
 
     @Test
+    fun readsTheChecksumOnlyWhenWellFormed() {
+        val hex = "ab".repeat(32)
+        fun with(digest: String) = ReleaseParser.parse(release().replace("\"size\":654321", "\"size\":654321,\"digest\":\"$digest\""))!!.sha256
+        assertEquals(hex, with("sha256:$hex"))
+        assertEquals(hex, with("sha256:${hex.uppercase()}"))
+        assertNull(with("sha256:abc"))
+        assertNull(with("md5:$hex"))
+        assertNull(ReleaseParser.parse(release())!!.sha256)
+    }
+
+    @Test
     fun ignoresDraftsPrereleasesAndBadTags() {
         assertNull(ReleaseParser.parse(release(extra = ""","draft":true""")))
         assertNull(ReleaseParser.parse(release().replace("\"prerelease\":false", "\"prerelease\":true")))

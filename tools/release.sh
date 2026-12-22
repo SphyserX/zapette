@@ -4,8 +4,6 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REPO="SphyserX/zapette"
-export JAVA_HOME="$HOME/build/android-toolchain/jdk-17.0.21.1+2"
-export PATH="$JAVA_HOME/bin:$PATH"
 [ -s "$ROOT/keystore.properties" ] && [ -s "$ROOT/keystore/tele-release.jks" ] || {
   echo "Clé de signature absente : release refusée." >&2; exit 1; }
 VERSION="$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' "$ROOT/app/build.gradle.kts")"

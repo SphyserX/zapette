@@ -64,6 +64,35 @@ class ScreenshotTest {
         save(root, "home-phone-update")
     }
 
+    /** Home with made-up programmes and no pictures: also used for the README. */
+    private fun guide(name: String) {
+        val cm = org.robolectric.RuntimeEnvironment.getApplication().getSystemService(android.net.ConnectivityManager::class.java)!!
+        val caps = org.robolectric.shadows.ShadowNetworkCapabilities.newInstance()
+        org.robolectric.Shadows.shadowOf(caps).addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        org.robolectric.Shadows.shadowOf(cm).setNetworkCapabilities(cm.activeNetwork, caps)
+        val now = 1_797_970_200_000L
+        val titles = listOf("Journal", "Grand film", "Magazine", "Jeux", "Documentaire", "Cuisine", "Concert", "Débat", "Série", "Divertissement")
+        val lines = ChannelStore.embedded(org.robolectric.RuntimeEnvironment.getApplication()).visible.mapIndexed { i, c ->
+            val start = now - (10 + 13 * (i % 6)) * 60_000L
+            "${c.guide}\t$start\t${start + 100 * 60_000L}\t${titles[i % titles.size]}\t"
+        }
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        activity.showProgrammes(now, GuideData.deserialize(lines.joinToString("\n")))
+        val root = activity.window.decorView
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(root.width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(root.height, View.MeasureSpec.EXACTLY),
+        )
+        root.layout(0, 0, root.width, root.height)
+        save(root, name)
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
+    fun guidePhone() = guide("guide-phone")
+
+    @Test @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
+    fun guideTablet() = guide("guide-tablet")
+
     private fun accounts(name: String) {
         val activity = Robolectric.buildActivity(AccountsActivity::class.java).setup().get()
         save(activity.window.decorView, name)

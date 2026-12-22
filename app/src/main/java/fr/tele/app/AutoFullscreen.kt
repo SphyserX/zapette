@@ -18,6 +18,8 @@ class AutoFullscreen(
     private val onNeedsViewer: () -> Unit,
     /** True once the video plays, false when the page asks to sign in. */
     private val onSignedIn: (Boolean) -> Unit,
+    /** The site says it will not play here: the official app is the way in. */
+    private val onRefused: () -> Unit,
     /** On a sign-in page: only watch the state, never go full screen. */
     private val watchOnly: Boolean = false,
 ) {
@@ -51,6 +53,10 @@ class AutoFullscreen(
             if (!active) return@evaluateJavascript
             if (answer == "\"login\"" || answer == "\"ask\"") onSignedIn(false)
             if (answer in SIGNED_IN) onSignedIn(true)
+            if (answer == "\"refused\"" && !watchOnly) {
+                onRefused()
+                return@evaluateJavascript finished()
+            }
             if (answer in NEEDS_VIEWER || ++looks == MAX_HIDDEN_LOOKS) onNeedsViewer()
             if (answer == "\"tap\"" && !watchOnly) {
                 tap()
@@ -78,7 +84,7 @@ class AutoFullscreen(
     private companion object {
         const val PERIOD_MS = 900L
         const val MAX_TAPS = 4
-        val SIGNED_IN = setOf("\"tap\"", "\"blocked\"", "\"profile\"")
+        val SIGNED_IN = setOf("\"tap\"", "\"blocked\"", "\"profile\"", "\"refused\"")
         val NEEDS_VIEWER = setOf("\"login\"", "\"blocked\"", "\"profile\"", "\"ask\"")
         const val MAX_HIDDEN_LOOKS = 16 // about 15 seconds
 
@@ -86,12 +92,13 @@ class AutoFullscreen(
          * Answers "tap" once a large video is playing, or a large known embedded player is visible,
          * and nothing (cookie notice, menu) covers its centre. Answers "ask" for a cookie
          * notice, "login" for a sign-in button, "blocked" for the ad-blocker message that TF1+ shows to
-         * signed-in viewers only, "profile" for its choice of profile after signing in, and "wait" otherwise.
+         * signed-in viewers only, "refused" when M6+ will not play in this browser, "profile" for its choice of profile after signing in, and "wait" otherwise.
          */
         val FIND_PLAYER_JS = """
             (function () {
               if (document.fullscreenElement) return 'full';
               if (/(^|\.)tf1\.fr$/.test(location.hostname) && /^\/profils/.test(location.pathname)) return 'profile';
+              if (/navigateur internet n['’]est pas compatible/i.test(document.body ? document.body.innerText : '')) return 'refused';
               if (/bloqueur de publicit/i.test(document.body ? document.body.innerText : '')) return 'blocked';
               var nodes = [];
               (function walk(root) {
@@ -147,6 +154,29 @@ class AutoFullscreen(
                 }).catch(function () {});
               }
 
+              // Some players keep their 16:9 shape in full screen and overflow a longer phone screen, cutting the
+              // picture: bring the elements that stick out back to the screen's height, until full screen ends.
+              function fitScreen() {
+                if (!document.fullscreenElement || media.getBoundingClientRect().height <= innerHeight + 2) return;
+                var changed = [];
+                for (var e = media; e && e !== box; e = up(e)) {
+                  if (e.getBoundingClientRect().height <= innerHeight + 2) continue;
+                  changed.push([e, e.getAttribute('style')]);
+                  e.style.setProperty('height', '100vh', 'important');
+                  e.style.setProperty('max-height', '100vh', 'important');
+                  e.style.setProperty('min-height', '0', 'important');
+                  e.style.setProperty('padding-top', '0', 'important');
+                  e.style.setProperty('padding-bottom', '0', 'important');
+                  e.style.setProperty('aspect-ratio', 'auto', 'important');
+                }
+                media.style.setProperty('object-fit', 'contain', 'important');
+                document.addEventListener('fullscreenchange', function restore() {
+                  if (document.fullscreenElement) return;
+                  document.removeEventListener('fullscreenchange', restore);
+                  changed.forEach(function (c) { if (c[1] === null) c[0].removeAttribute('style'); else c[0].setAttribute('style', c[1]); });
+                });
+              }
+
               // The player is the outermost element that still has the size of its video.
               // An embedded player fills the screen by itself; its wrapper would crop it.
               var r = media.getBoundingClientRect(), box = media, e = up(media);
@@ -168,6 +198,7 @@ class AutoFullscreen(
                 if (media.tagName === 'VIDEO') media.muted = false; else embeddedSound(6);
                 var ask = box.requestFullscreen || box.webkitRequestFullscreen;
                 var answer = ask && ask.call(box);
+                if (media.tagName === 'VIDEO') setTimeout(fitScreen, 700);
                 if (answer && answer.catch) answer.catch(function () {});
               }, true);
               document.documentElement.appendChild(layer);

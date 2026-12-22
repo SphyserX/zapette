@@ -36,6 +36,21 @@ class PlayerDeviceTest {
         }
     }
 
+    @Test
+    fun aCrashedPageStartsOverWithoutClosingTheApp() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val intent = Intent(instrumentation.targetContext, PlayerActivity::class.java)
+            .putExtra(PlayerActivity.EXTRA_CHANNEL_ID, "arte")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val first = instrumentation.startActivitySync(intent)
+        val monitor = instrumentation.addMonitor(PlayerActivity::class.java.name, null, false)
+        Thread.sleep(3000)
+        instrumentation.runOnMainSync { findWebView(first.window.decorView)!!.loadUrl("chrome://crash") }
+        val second = instrumentation.waitForMonitorWithTimeout(monitor, 10_000)
+        assertTrue("the channel did not start over", second != null && second !== first)
+        instrumentation.runOnMainSync { second.finish() }
+    }
+
     private fun findWebView(view: android.view.View): WebView? {
         if (view is WebView) return view
         val group = view as? android.view.ViewGroup ?: return null

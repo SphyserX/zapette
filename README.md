@@ -1,69 +1,71 @@
 # Zapette
 
-Appli Android « Télé » : les chaînes de la TNT en direct dans une seule appli, depuis leurs pages
-officielles. Chaque chaîne s'ouvre dans une WebView sur sa page de direct ; le lecteur officiel lit
-la vidéo avec ses pubs et son DRM. L'appli ne lit aucun flux, ne bloque aucune pub et ne voit aucun
-mot de passe : on se connecte soi-même dans les pages des chaînes.
+[![Tests](https://github.com/SphyserX/zapette/actions/workflows/tests.yml/badge.svg)](https://github.com/SphyserX/zapette/actions/workflows/tests.yml)
 
-État : version de test. Android 8.0 ou plus, téléphones et tablettes, ARM 32 et 64 bits.
+**Télé**, une appli Android pour regarder les chaînes gratuites de la TNT en direct. On voit ce qui passe, on touche une
+chaîne, elle s'ouvre en plein écran.
 
-## Installer sur un appareil
+<p>
+  <img src="docs/accueil.png" width="260" alt="Accueil : une ligne par chaîne avec le programme en cours">
+  <img src="docs/comptes.png" width="260" alt="Écran Comptes : un bouton Se connecter par site">
+</p>
 
-1. Sur l'appareil, ouvrir la page [Releases](https://github.com/SphyserX/zapette/releases/latest)
-   et télécharger le fichier `.apk`.
-2. L'ouvrir. Android demande d'autoriser le navigateur à installer des applis : accepter.
-3. Ou, depuis un ordinateur avec le câble USB et le débogage USB activé :
-   `adb install -r zapette-0.1.0.apk`
+*Captures avec des programmes d'exemple. Dans l'appli, chaque ligne montre aussi l'image de l'émission.*
 
-## Comptes et plein écran
+## Installer
 
-L'accueil montre l'émission en cours sur chaque chaîne, avec son image et son heure de fin.
+Il faut Android 8 ou plus, sur téléphone ou tablette.
 
-Le bouton **Comptes** de l'accueil indique si chaque compte est connecté et ouvre la page de connexion officielle de TF1+, france.tv, M6+ et RMC+.
-La session est commune à toutes les chaînes d'un même site.
+1. Sur l'appareil, ouvrez la [dernière version](https://github.com/SphyserX/zapette/releases/latest) et téléchargez le
+   fichier `.apk`.
+2. Ouvrez-le. Android demande d'autoriser le navigateur à installer des applis : acceptez.
+3. Dans Télé, touchez **Comptes** et connectez-vous une fois à chaque site.
 
-Une chaîne affiche son numéro et son nom, puis passe en plein écran dès que sa vidéo démarre. La page du
-site n'apparaît que si elle attend quelque chose : cookies, connexion ou message. Retour ramène à la liste des chaînes.
+L'appli signale ensuite elle-même les nouvelles versions.
 
-## Mettre à jour
+## Ce qu'elle fait
 
-L'appli vérifie les Releases au démarrage (au plus toutes les 6 heures). Si une version plus récente
-existe, un bandeau « Nouvelle version disponible » apparaît avec un bouton **Mettre à jour** :
-l'appli télécharge l'APK et ouvre la fenêtre d'installation d'Android. La première fois, Android
-demande d'autoriser « Télé » à installer des applis. Les connexions sont conservées.
+- **Le programme en cours** sur chaque chaîne, avec son image et son heure de fin.
+- **Le plein écran automatique** dès que la vidéo démarre. Retour ramène à la liste.
+- **Une seule connexion par site**, avec l'état « Connecté » ou « Non connecté ».
+- **Des mises à jour en un bouton**, vérifiées avant l'installation.
 
-Une mise à jour ne s'installe que si elle est signée avec la même clé que l'appli installée.
+## Comment ça marche
 
-## Compiler
+Télé ouvre la page de direct officielle de chaque chaîne. C'est le lecteur du site qui joue la vidéo, avec ses pubs et
+ses protections. L'appli n'extrait aucun flux, ne bloque aucune pub et ne voit aucun mot de passe. Elle n'a ni traceur,
+ni statistiques, ni serveur. Le détail est dans [SECURITY.md](SECURITY.md).
 
-Prérequis : JDK 17 et le SDK Android (platform 35, build-tools 35.0.0). Créer `local.properties`
-avec `sdk.dir=<chemin du SDK>`, puis :
+| Compte gratuit | Chaînes |
+|---|---|
+| TF1+ | TF1, TMC, TFX, LCI, TF1 Séries Films |
+| france.tv | France 2, 3, 4, 5, LCP, franceinfo |
+| M6+ | M6, W9, Gulli, 6ter |
+| RMC+ | RMC Story, RMC Découverte, RMC Life |
+| Aucun | Arte, BFMTV, CNEWS, T18 |
 
-```sh
-sh gradlew testDebugUnitTest assembleRelease
-```
+NOVO19 s'ouvre dans son site ou son appli. CStar et L'Équipe ne sont pas encore proposées.
 
-L'APK signé est dans `app/build/outputs/apk/release/`. Sans `keystore.properties`, Gradle produit
-un APK non signé, qui ne s'installe pas par-dessus une version signée.
+## En cas de problème
 
-Sur la machine Linux de développement, `bash tools/build-linux.sh` compile depuis une copie locale
-(le dossier synchronisé ne supporte ni liens symboliques ni bit exécutable).
+- **« Un bloqueur de publicité empêche la lecture » (TF1+)** : le réseau filtre les pubs, par un DNS privé, Pi-hole ou
+  AdGuard. Excluez l'appareil du filtrage.
+- **« … ne veut pas se lire ici »** : le site refuse la lecture dans l'appli. C'est arrivé avec M6+ sur un émulateur.
+  Le bouton ouvre l'appli officielle.
+- **France 4 demande parfois un compte** : le site ne laisse libres que certains programmes.
+- **Refuser les cookies** bloque TF1+ et M6+, qui demandent alors de payer.
 
-## Signature
+Autre chose ? [Ouvrez une issue](https://github.com/SphyserX/zapette/issues/new/choose), sans jamais y mettre de mot de
+passe.
 
-`keystore/tele-release.jks` et `keystore.properties` (racine du projet) ne sont jamais dans git.
-Garder une copie de ces deux fichiers hors de cet ordinateur : sans eux, aucune mise à jour ne
-pourra plus s'installer sur les appareils.
+## Participer
 
-## Publier une version
+Les contributions sont bienvenues : [CONTRIBUTING.md](CONTRIBUTING.md) explique comment compiler, tester et proposer un
+changement, et ce que le projet refuse.
 
-1. Augmenter `versionCode` et `versionName` dans `app/build.gradle.kts`.
-2. `bash tools/release.sh` : compile, teste, puis crée la Release GitHub `v<versionName>`
-   avec l'APK.
+### Modifier une chaîne
 
-## Corriger le lien d'une chaîne
-
-Les chaînes sont dans `app/src/main/assets/channels.json` :
+Tout est dans [`channels.json`](app/src/main/assets/channels.json) :
 
 ```json
 { "id": "tf1", "number": 1, "name": "TF1", "url": "https://www.tf1.fr/tf1/direct",
@@ -71,28 +73,25 @@ Les chaînes sont dans `app/src/main/assets/channels.json` :
 ```
 
 - `url` : page officielle du direct, en `https://` uniquement.
-- `mode` : `webview` (dans l'appli) ou `external` (ouvre l'appli officielle `package`, sinon le
-  navigateur). Passer une chaîne en `external` si sa page refuse de lire dans l'appli.
-- `guide` : identifiant de la chaîne dans le guide des programmes (format XMLTV).
-- `enabled` : `false` pour masquer une chaîne.
+- `mode` : `webview` (dans l'appli) ou `external` (appli officielle `package`, sinon le navigateur).
+- `guide` : identifiant de la chaîne dans le guide des programmes, au format XMLTV.
+- `enabled` : `false` pour masquer la chaîne.
 
-Un fichier invalide est refusé en entier. Après modification : recompiler et publier une version.
+Un fichier invalide est refusé en entier.
+
+### Publier une version
+
+Réservé au détenteur de la clé de signature (`keystore.properties` et `keystore/`, jamais dans git). Augmentez
+`versionCode` et `versionName` dans `app/build.gradle.kts`, puis lancez `bash tools/release.sh`.
 
 ## Guide des programmes
 
-Les programmes viennent du projet bénévole [XML TV Fr](https://github.com/racacax/XML-TV-Fr)
-(fichier TNT de xmltvfr.fr, publié une fois par jour). L'appli le lit directement, le garde quelques
-jours sur l'appareil et télécharge les images depuis les adresses qu'il indique. L'adresse est dans
-`AppConfig.kt` (`GUIDE_URL`). Sans guide, l'accueil affiche les chaînes seules.
-
-## Dépannage
-
-TF1+ affiche « Un bloqueur de publicité empêche la lecture » quand le réseau filtre les pubs (DNS privé,
-Pi-hole, AdGuard) : il faut exclure l'appareil du filtrage.
-
-`adb logcat -s Tele` affiche les erreurs de chargement et les demandes DRM refusées.
+Les programmes viennent de [XML TV Fr](https://github.com/racacax/XML-TV-Fr), un projet bénévole. L'appli lit son fichier
+directement, sans copie dans ce dépôt. S'il est indisponible, l'accueil affiche les chaînes seules.
 
 ## Licence
 
-[PolyForm Noncommercial 1.0.0](LICENSE.md) : réutilisation, modification et forks autorisés,
-usage commercial interdit (vente comprise).
+[PolyForm Noncommercial 1.0.0](LICENSE.md) : vous pouvez utiliser, modifier et partager le code, sauf pour un usage
+commercial.
+
+Projet indépendant, sans lien avec les chaînes citées. Leurs noms appartiennent à leurs propriétaires.
