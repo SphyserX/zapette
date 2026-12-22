@@ -6,7 +6,7 @@
 set -euo pipefail
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 T="$HOME/build/android-toolchain"
-export JAVA_HOME="$T/jdk-17.0.21.1+2"
+export JAVA_HOME="${JAVA_HOME:-$T/jdk-17.0.21.1+2}" # JDK 17 or 21
 export ANDROID_HOME="$T/sdk"
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
 DST="$HOME/build/tele/verif"

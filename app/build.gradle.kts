@@ -21,6 +21,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -62,4 +63,7 @@ dependencies {
     testImplementation("org.json:json:20240303")
     // Renders the native screens on the JVM to check layout at phone and tablet sizes.
     testImplementation("org.robolectric:robolectric:4.14.1")
+    // Device tests only: nothing from AndroidX ships in the app.
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }

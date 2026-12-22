@@ -85,9 +85,8 @@ object Updater {
         }
     }
 
-    private fun httpGet(url: String): String {
-        val c = open(url)
-        c.setRequestProperty("Accept", "application/vnd.github+json")
+    internal fun httpGet(url: String): String {
+        val c = open(url, accept = "application/vnd.github+json")
         try {
             if (c.responseCode != 200) throw IOException("HTTP ${c.responseCode}")
             return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
@@ -97,7 +96,7 @@ object Updater {
     }
 
     /** Follows redirects by hand so every hop is checked to be HTTPS on GitHub. */
-    private fun open(start: String): HttpURLConnection {
+    private fun open(start: String, accept: String? = null): HttpURLConnection {
         var url = start
         repeat(5) {
             if (!ReleaseParser.isGithubDownload(url)) throw IOException("refused host")
@@ -105,7 +104,9 @@ object Updater {
             c.instanceFollowRedirects = false
             c.connectTimeout = 8000
             c.readTimeout = 15000
+            // Headers go in before responseCode, which opens the connection.
             c.setRequestProperty("User-Agent", "Tele-Android")
+            if (accept != null) c.setRequestProperty("Accept", accept)
             val code = c.responseCode
             if (code in 300..399) {
                 url = c.getHeaderField("Location") ?: throw IOException("redirect without location")
