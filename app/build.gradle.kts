@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 // Release signing reads keystore.properties at the project root (never committed).
@@ -13,7 +12,7 @@ val keystoreProps = Properties().apply {
 
 android {
     namespace = "fr.tele.app"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "fr.tele.app"
@@ -46,9 +45,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
@@ -62,7 +58,7 @@ dependencies {
     // Android's org.json is a stub in JVM unit tests: use the real library there.
     testImplementation("org.json:json:20240303")
     // Renders the native screens on the JVM to check layout at phone and tablet sizes.
-    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     // Device tests only: nothing from AndroidX ships in the app.
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

@@ -20,7 +20,7 @@ L'appli s'adresse à quelqu'un qui n'est pas à l'aise avec la technique : un é
 
 ## Mettre le projet en route
 
-Il faut un JDK 17 ou 21 et le SDK Android (platform 35, build-tools 35.0.0).
+Il faut un JDK 17 ou 21 et le SDK Android (platform 37, build-tools 36.0.0).
 
 ```sh
 git clone https://github.com/SphyserX/zapette.git

@@ -19,7 +19,9 @@ OUT="$HOME/build/tele/release"
 mkdir -p "$OUT"
 APK="$OUT/zapette-$VERSION.apk"
 cp "$APK_SRC" "$APK"
-"$HOME/build/android-toolchain/sdk/build-tools/35.0.0/apksigner" verify "$APK"
+# apksigner comes from the newest installed build-tools.
+BUILD_TOOLS="$(ls -d "$HOME"/build/android-toolchain/sdk/build-tools/*/ | sort -V | tail -n 1)"
+"${BUILD_TOOLS}apksigner" verify "$APK"
 
 gh release create "$TAG" "$APK" --repo "$REPO" --title "Télé $VERSION" \
   --notes "Installer ou mettre à jour : télécharger zapette-$VERSION.apk sur l'appareil et l'ouvrir. Les appareils déjà équipés proposent la mise à jour au démarrage."
