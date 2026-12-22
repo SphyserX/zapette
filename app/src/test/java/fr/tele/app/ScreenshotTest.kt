@@ -1,0 +1,72 @@
+package fr.tele.app
+
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * Renders the app's own screens at phone and tablet sizes into app/build/screenshots/.
+ * The channel pages themselves cannot render here: they need a real device.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34])
+class ScreenshotTest {
+
+    private fun save(view: View, name: String) {
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        val dir = File("build/screenshots").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun home(name: String) {
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        save(activity.window.decorView, name)
+    }
+
+    private fun player(name: String) {
+        val intent = Intent().putExtra(PlayerActivity.EXTRA_CHANNEL_ID, "france2")
+        val activity = Robolectric.buildActivity(PlayerActivity::class.java, intent).setup().get()
+        save(activity.window.decorView, name)
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
+    fun homePhonePortrait() = home("home-phone-portrait")
+
+    @Test @Config(qualifiers = "w891dp-h411dp-land-xxhdpi")
+    fun homePhoneLandscape() = home("home-phone-landscape")
+
+    @Test @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
+    fun homeTabletLandscape() = home("home-tablet-landscape")
+
+    @Test @Config(qualifiers = "w800dp-h1280dp-port-mdpi")
+    fun homeTabletPortrait() = home("home-tablet-portrait")
+
+    @Test @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
+    fun homePhoneWithUpdate() {
+        val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        activity.showUpdate(Release(Version(0, 2, 0), "https://github.com/x/y/releases/download/v0.2.0/a.apk", 1, "https://github.com/x/y"))
+        val root = activity.window.decorView
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(root.width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(root.height, View.MeasureSpec.EXACTLY),
+        )
+        root.layout(0, 0, root.width, root.height)
+        save(root, "home-phone-update")
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
+    fun playerPhone() = player("player-phone")
+
+    @Test @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
+    fun playerTablet() = player("player-tablet")
+}

@@ -1,0 +1,16 @@
+# Build
+build/
+.gradle/
+.kotlin/
+local.properties
+*.apk
+*.aab
+.idea/
+*.iml
+.DS_Store
+
+# Signing: never commit
+keystore/
+keystore.properties
+*.jks
+*.keystore

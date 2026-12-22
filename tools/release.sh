@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Builds, tests and publishes the signed APK as GitHub Release v<versionName>.
+# Refuses to run without the signing key, or when the tag already exists.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+REPO="SphyserX/zapette"
+export JAVA_HOME="$HOME/build/android-toolchain/jdk-17.0.21.1+2"
+export PATH="$JAVA_HOME/bin:$PATH"
+[ -s "$ROOT/keystore.properties" ] && [ -s "$ROOT/keystore/tele-release.jks" ] || {
+  echo "Clé de signature absente : release refusée." >&2; exit 1; }
+VERSION="$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' "$ROOT/app/build.gradle.kts")"
+[ -n "$VERSION" ] || { echo "versionName introuvable" >&2; exit 1; }
+TAG="v$VERSION"
+if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+  echo "La release $TAG existe déjà : augmenter versionCode et versionName." >&2; exit 1
+fi
+
+bash "$ROOT/tools/build-linux.sh" clean testDebugUnitTest assembleRelease
+APK_SRC="$HOME/build/tele/verif/app/build/outputs/apk/release/app-release.apk"
+OUT="$HOME/build/tele/release"
+mkdir -p "$OUT"
+APK="$OUT/zapette-$VERSION.apk"
+cp "$APK_SRC" "$APK"
+"$HOME/build/android-toolchain/sdk/build-tools/35.0.0/apksigner" verify "$APK"
+
+gh release create "$TAG" "$APK" --repo "$REPO" --title "Télé $VERSION" \
+  --notes "Installer ou mettre à jour : télécharger zapette-$VERSION.apk sur l'appareil et l'ouvrir. Les appareils déjà équipés proposent la mise à jour au démarrage."
+gh release view "$TAG" --repo "$REPO" --json tagName,assets --jq '.tagName, (.assets[] | .name + " " + (.size|tostring))'

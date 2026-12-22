@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Télé</string>
+    <string name="choose_channel">Choisissez une chaîne</string>
+    <string name="channels_error">La liste des chaînes est illisible.</string>
+    <string name="open_failed">Impossible d\'ouvrir cette chaîne.</string>
+    <string name="tile_description">%2$s, chaîne %1$d</string>
+    <string name="opens_official_app">s\'ouvre dans l\'appli officielle</string>
+    <string name="back_to_channels">Chaînes</string>
+    <string name="back_to_channels_description">Revenir aux chaînes</string>
+    <string name="official_app">Appli officielle</string>
+    <string name="official_app_description">Ouvrir %1$s dans l\'appli officielle</string>
+    <string name="error_offline">Pas de connexion Internet.\nVérifiez le Wi-Fi puis réessayez.</string>
+    <string name="error_load">La page de %1$s ne s\'est pas chargée.</string>
+    <string name="retry">Réessayer</string>
+    <string name="update_available">Nouvelle version %1$s disponible</string>
+    <string name="update_now">Mettre à jour</string>
+    <string name="update_downloading">Téléchargement… %1$d %%</string>
+    <string name="update_installing">Installation…</string>
+    <string name="update_permission">Autorisez Télé à installer ses mises à jour, puis revenez ici.</string>
+    <string name="update_failed">La mise à jour a échoué.</string>
+    <string name="update_open_page">Télécharger</string>
+    <string name="open_official_app">Ouvrir l\'appli officielle</string>
+</resources>

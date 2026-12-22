@@ -1,0 +1,77 @@
+# Zapette
+
+Appli Android « Télé » : les chaînes de la TNT en direct dans une seule appli, depuis leurs pages
+officielles. Chaque chaîne s'ouvre dans une WebView sur sa page de direct ; le lecteur officiel lit
+la vidéo avec ses pubs et son DRM. L'appli ne lit aucun flux, ne bloque aucune pub et ne voit aucun
+mot de passe : on se connecte soi-même dans les pages des chaînes.
+
+État : prototype (TF1, France 2, M6). Android 8.0 ou plus, téléphones et tablettes, ARM 32 et 64 bits.
+
+## Installer sur un appareil
+
+1. Sur l'appareil, ouvrir la page [Releases](https://github.com/SphyserX/zapette/releases/latest)
+   et télécharger le fichier `.apk`.
+2. L'ouvrir. Android demande d'autoriser le navigateur à installer des applis : accepter.
+3. Ou, depuis un ordinateur avec le câble USB et le débogage USB activé :
+   `adb install -r zapette-0.1.0.apk`
+
+## Mettre à jour
+
+L'appli vérifie les Releases au démarrage (au plus toutes les 6 heures). Si une version plus récente
+existe, un bandeau « Nouvelle version disponible » apparaît avec un bouton **Mettre à jour** :
+l'appli télécharge l'APK et ouvre la fenêtre d'installation d'Android. La première fois, Android
+demande d'autoriser « Télé » à installer des applis. Les connexions sont conservées.
+
+Une mise à jour ne s'installe que si elle est signée avec la même clé que l'appli installée.
+
+## Compiler
+
+Prérequis : JDK 17 et le SDK Android (platform 35, build-tools 35.0.0). Créer `local.properties`
+avec `sdk.dir=<chemin du SDK>`, puis :
+
+```sh
+sh gradlew testDebugUnitTest assembleRelease
+```
+
+L'APK signé est dans `app/build/outputs/apk/release/`. Sans `keystore.properties`, Gradle produit
+un APK non signé, qui ne s'installe pas par-dessus une version signée.
+
+Sur la machine Linux de développement, `bash tools/build-linux.sh` compile depuis une copie locale
+(le dossier synchronisé ne supporte ni liens symboliques ni bit exécutable).
+
+## Signature
+
+`keystore/tele-release.jks` et `keystore.properties` (racine du projet) ne sont jamais dans git.
+Garder une copie de ces deux fichiers hors de cet ordinateur : sans eux, aucune mise à jour ne
+pourra plus s'installer sur les appareils.
+
+## Publier une version
+
+1. Augmenter `versionCode` et `versionName` dans `app/build.gradle.kts`.
+2. `bash tools/release.sh` : compile, teste, puis crée la Release GitHub `v<versionName>`
+   avec l'APK.
+
+## Corriger le lien d'une chaîne
+
+Les chaînes sont dans `app/src/main/assets/channels.json` :
+
+```json
+{ "id": "tf1", "number": 1, "name": "TF1", "url": "https://www.tf1.fr/tf1/direct",
+  "mode": "webview", "package": "fr.tf1.mytf1", "color": "#0B4EA2", "enabled": true }
+```
+
+- `url` : page officielle du direct, en `https://` uniquement.
+- `mode` : `webview` (dans l'appli) ou `external` (ouvre l'appli officielle `package`, sinon le
+  navigateur). Passer une chaîne en `external` si sa page refuse de lire dans l'appli.
+- `enabled` : `false` pour masquer une chaîne.
+
+Un fichier invalide est refusé en entier. Après modification : recompiler et publier une version.
+
+## Dépannage
+
+`adb logcat -s Tele` affiche les erreurs de chargement et les demandes DRM refusées.
+
+## Licence
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md) : réutilisation, modification et forks autorisés,
+usage commercial interdit (vente comprise).

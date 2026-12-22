@@ -1,0 +1,250 @@
+{
+  "version": 2,
+  "channels": [
+    {
+      "id": "tf1",
+      "number": 1,
+      "name": "TF1",
+      "url": "https://www.tf1.fr/tf1/direct",
+      "mode": "webview",
+      "package": "fr.tf1.mytf1",
+      "color": "#0B4EA2",
+      "enabled": true
+    },
+    {
+      "id": "france2",
+      "number": 2,
+      "name": "France 2",
+      "url": "https://www.france.tv/france-2/direct.html",
+      "mode": "webview",
+      "package": "fr.francetv.pluzz",
+      "color": "#D50032",
+      "enabled": true
+    },
+    {
+      "id": "france3",
+      "number": 3,
+      "name": "France 3",
+      "url": "https://www.france.tv/france-3/direct.html",
+      "mode": "webview",
+      "package": "fr.francetv.pluzz",
+      "color": "#1E5BB8",
+      "enabled": true
+    },
+    {
+      "id": "france4",
+      "number": 4,
+      "name": "France 4",
+      "url": "https://www.france.tv/france-4/direct.html",
+      "mode": "webview",
+      "package": "fr.francetv.pluzz",
+      "color": "#6A3FA0",
+      "enabled": true
+    },
+    {
+      "id": "france5",
+      "number": 5,
+      "name": "France 5",
+      "url": "https://www.france.tv/france-5/direct.html",
+      "mode": "webview",
+      "package": "fr.francetv.pluzz",
+      "color": "#1F7A4D",
+      "enabled": true
+    },
+    {
+      "id": "m6",
+      "number": 6,
+      "name": "M6",
+      "url": "https://www.m6.fr/M6/direct",
+      "mode": "webview",
+      "package": "fr.m6.m6replay",
+      "color": "#5A2D82",
+      "enabled": true
+    },
+    {
+      "id": "arte",
+      "number": 7,
+      "name": "Arte",
+      "url": "https://www.arte.tv/fr/direct/",
+      "mode": "webview",
+      "package": "tv.arte.plus7",
+      "color": "#C2410C",
+      "enabled": true
+    },
+    {
+      "id": "lcp",
+      "number": 8,
+      "name": "LCP - Public Sénat",
+      "url": "https://www.france.tv/lcp-public-senat/direct.html",
+      "mode": "webview",
+      "package": "fr.francetv.pluzz",
+      "color": "#2F4F6F",
+      "enabled": true
+    },
+    {
+      "id": "w9",
+      "number": 9,
+      "name": "W9",
+      "url": "https://www.m6.fr/W9/direct",
+      "mode": "webview",
+      "package": "fr.m6.m6replay",
+      "color": "#B0124A",
+      "enabled": true
+    },
+    {
+      "id": "tmc",
+      "number": 10,
+      "name": "TMC",
+      "url": "https://www.tf1.fr/tmc/direct",
+      "mode": "webview",
+      "package": "fr.tf1.mytf1",
+      "color": "#1D4ED8",
+      "enabled": true
+    },
+    {
+      "id": "tfx",
+      "number": 11,
+      "name": "TFX",
+      "url": "https://www.tf1.fr/tfx/direct",
+      "mode": "webview",
+      "package": "fr.tf1.mytf1",
+      "color": "#7C3AED",
+      "enabled": true
+    },
+    {
+      "id": "gulli",
+      "number": 12,
+      "name": "Gulli",
+      "url": "https://www.m6.fr/gulli/direct",
+      "mode": "webview",
+      "package": "fr.m6.m6replay",
+      "color": "#C2185B",
+      "enabled": true
+    },
+    {
+      "id": "bfmtv",
+      "number": 13,
+      "name": "BFMTV",
+      "url": "https://www.bfmtv.com/en-direct/",
+      "mode": "webview",
+      "package": "com.nextradiotv.bfmtvandroid",
+      "color": "#1E3A8A",
+      "enabled": true
+    },
+    {
+      "id": "cnews",
+      "number": 14,
+      "name": "CNEWS",
+      "url": "https://www.cnews.fr/le-direct",
+      "mode": "webview",
+      "package": "fr.canalplus.itele",
+      "color": "#B91C1C",
+      "enabled": true
+    },
+    {
+      "id": "lci",
+      "number": 15,
+      "name": "LCI",
+      "url": "https://www.tf1.fr/lci/direct",
+      "mode": "webview",
+      "package": "fr.tf1.mytf1",
+      "color": "#0F4C81",
+      "enabled": true
+    },
+    {
+      "id": "franceinfo",
+      "number": 16,
+      "name": "franceinfo",
+      "url": "https://www.france.tv/franceinfo/direct.html",
+      "mode": "webview",
+      "package": "fr.francetv.pluzz",
+      "color": "#B45309",
+      "enabled": true
+    },
+    {
+      "id": "cstar",
+      "number": 17,
+      "name": "CStar",
+      "url": "https://www.canalplus.com/chaines/cstar",
+      "mode": "external",
+      "package": "com.canal.android.canal",
+      "color": "#9D174D",
+      "enabled": false
+    },
+    {
+      "id": "t18",
+      "number": 18,
+      "name": "T18",
+      "url": "https://t18.fr/direct",
+      "mode": "webview",
+      "color": "#0E7490",
+      "enabled": true
+    },
+    {
+      "id": "novo19",
+      "number": 19,
+      "name": "NOVO19",
+      "url": "https://novo19.ouest-france.fr/",
+      "mode": "external",
+      "color": "#7E22CE",
+      "enabled": true
+    },
+    {
+      "id": "tf1seriesfilms",
+      "number": 20,
+      "name": "TF1 Séries Films",
+      "url": "https://www.tf1.fr/tf1-series-films/direct",
+      "mode": "webview",
+      "package": "fr.tf1.mytf1",
+      "color": "#1E40AF",
+      "enabled": true
+    },
+    {
+      "id": "lequipe",
+      "number": 21,
+      "name": "L'Équipe",
+      "url": "https://www.lequipe.fr/tv/",
+      "mode": "external",
+      "package": "lequipe.fr",
+      "color": "#B91C1C",
+      "enabled": false
+    },
+    {
+      "id": "6ter",
+      "number": 22,
+      "name": "6ter",
+      "url": "https://www.m6.fr/6T/direct",
+      "mode": "webview",
+      "package": "fr.m6.m6replay",
+      "color": "#BE123C",
+      "enabled": true
+    },
+    {
+      "id": "rmcstory",
+      "number": 23,
+      "name": "RMC Story",
+      "url": "https://www.rmcplus.fr/direct/rmc_story",
+      "mode": "webview",
+      "color": "#334155",
+      "enabled": true
+    },
+    {
+      "id": "rmcdecouverte",
+      "number": 24,
+      "name": "RMC Découverte",
+      "url": "https://www.rmcplus.fr/direct/rmc_decouverte",
+      "mode": "webview",
+      "color": "#15803D",
+      "enabled": true
+    },
+    {
+      "id": "rmclife",
+      "number": 25,
+      "name": "RMC Life",
+      "url": "https://www.rmcplus.fr/direct/rmc_life",
+      "mode": "webview",
+      "color": "#A21CAF",
+      "enabled": true
+    }
+  ]
+}
