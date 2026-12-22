@@ -39,10 +39,22 @@ sh gradlew testDebugUnitTest lintDebug      # sans appareil
 sh gradlew connectedDebugAndroidTest        # avec un appareil ou un émulateur
 ```
 
+Le script qui tourne dans les pages des chaînes (`app/src/main/assets/player.js`) se teste à part, dans Chromium, sur des
+pages d'exemple, sans appareil et sans contacter les sites. Il faut Node 22 ou plus récent :
+
+```sh
+cd tests/player
+npm ci
+npx playwright install chromium              # la première fois
+npm test
+```
+
+Chaque état listé en tête de `player.js` doit avoir au moins un cas. Un test marqué `todo` montre un défaut connu.
+
 Les tests JVM simulent Android : ils ne prouvent rien sur la lecture d'une chaîne. Un changement du lecteur
 (`PlayerActivity`, `AutoFullscreen`, `player.js`) s'essaie sur un appareil, avec au moins une chaîne de chaque site.
 
-GitHub relance la compilation, le lint et les tests sur chaque proposition, sauf ceux qui ouvrent de vraies pages :
+GitHub relance la compilation, le lint et les tests, dont ceux du script, sur chaque proposition, sauf ceux qui ouvrent de vraies pages :
 `PlayerDeviceTest` et `AutoFullscreenDeviceTest`. Lancez-les vous-même si vous touchez au lecteur, depuis une connexion en
 France, sur un appareil ou un émulateur avec accélération graphique.
 
