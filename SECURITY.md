@@ -14,7 +14,7 @@ d'emploi pour exploiter la faille. Les détails se règlent ensuite dans l'écha
 - Les sessions restent sur l'appareil. Elles sont exclues de la sauvegarde Google et du transfert vers un autre téléphone.
 - Tout passe par HTTPS. Aucun traceur, aucune statistique, aucun serveur du projet.
 - L'appli contacte : les sites des chaînes, `xmltvfr.fr` et les serveurs d'images qu'il indique pour le guide, GitHub
-  pour les mises à jour.
+  pour les mises à jour et la liste des chaînes.
 - Une mise à jour est téléchargée depuis GitHub seulement, comparée à l'empreinte SHA-256 donnée par GitHub, puis
   refusée par Android si elle n'est pas signée avec la clé du projet.
 
