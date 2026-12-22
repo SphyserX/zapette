@@ -299,13 +299,20 @@ class PlayerActivity : Activity() {
      */
     private fun listenForBack(overPage: Boolean) {
         if (Build.VERSION.SDK_INT < 33) return
-        (backCallback as OnBackInvokedCallback?)?.let(onBackInvokedDispatcher::unregisterOnBackInvokedCallback)
+        stopListeningForBack()
         val callback = OnBackInvokedCallback { handleBack() }
         onBackInvokedDispatcher.registerOnBackInvokedCallback(
             if (overPage) OnBackInvokedDispatcher.PRIORITY_OVERLAY else OnBackInvokedDispatcher.PRIORITY_DEFAULT,
             callback,
         )
         backCallback = callback
+    }
+
+    /** The first releases of Android 13 keep the callbacks of an activity that is created again in the same window. */
+    private fun stopListeningForBack() {
+        if (Build.VERSION.SDK_INT < 33) return
+        (backCallback as OnBackInvokedCallback?)?.let(onBackInvokedDispatcher::unregisterOnBackInvokedCallback)
+        backCallback = null
     }
 
     /**
@@ -344,6 +351,7 @@ class PlayerActivity : Activity() {
     }
 
     override fun onDestroy() {
+        stopListeningForBack()
         if (::screen.isInitialized) {
             screen.removeCallbacks(retryWhenOnline)
             screen.removePage()
