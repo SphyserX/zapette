@@ -9,6 +9,7 @@
       "mode": "webview",
       "package": "fr.tf1.mytf1",
       "color": "#0B4EA2",
+      "guide": "TF1.fr",
       "enabled": true
     },
     {
@@ -19,6 +20,7 @@
       "mode": "webview",
       "package": "fr.francetv.pluzz",
       "color": "#D50032",
+      "guide": "France2.fr",
       "enabled": true
     },
     {
@@ -29,6 +31,7 @@
       "mode": "webview",
       "package": "fr.francetv.pluzz",
       "color": "#1E5BB8",
+      "guide": "France3.fr",
       "enabled": true
     },
     {
@@ -39,6 +42,7 @@
       "mode": "webview",
       "package": "fr.francetv.pluzz",
       "color": "#6A3FA0",
+      "guide": "France4.fr",
       "enabled": true
     },
     {
@@ -49,6 +53,7 @@
       "mode": "webview",
       "package": "fr.francetv.pluzz",
       "color": "#1F7A4D",
+      "guide": "France5.fr",
       "enabled": true
     },
     {
@@ -59,6 +64,7 @@
       "mode": "webview",
       "package": "fr.m6.m6replay",
       "color": "#5A2D82",
+      "guide": "M6.fr",
       "enabled": true
     },
     {
@@ -69,6 +75,7 @@
       "mode": "webview",
       "package": "tv.arte.plus7",
       "color": "#C2410C",
+      "guide": "Arte.fr",
       "enabled": true
     },
     {
@@ -79,6 +86,7 @@
       "mode": "webview",
       "package": "fr.francetv.pluzz",
       "color": "#2F4F6F",
+      "guide": "LaChaineParlementaire.fr",
       "enabled": true
     },
     {
@@ -89,6 +97,7 @@
       "mode": "webview",
       "package": "fr.m6.m6replay",
       "color": "#B0124A",
+      "guide": "W9.fr",
       "enabled": true
     },
     {
@@ -99,6 +108,7 @@
       "mode": "webview",
       "package": "fr.tf1.mytf1",
       "color": "#1D4ED8",
+      "guide": "TMC.fr",
       "enabled": true
     },
     {
@@ -109,6 +119,7 @@
       "mode": "webview",
       "package": "fr.tf1.mytf1",
       "color": "#7C3AED",
+      "guide": "NT1.fr",
       "enabled": true
     },
     {
@@ -119,6 +130,7 @@
       "mode": "webview",
       "package": "fr.m6.m6replay",
       "color": "#C2185B",
+      "guide": "Gulli.fr",
       "enabled": true
     },
     {
@@ -129,6 +141,7 @@
       "mode": "webview",
       "package": "com.nextradiotv.bfmtvandroid",
       "color": "#1E3A8A",
+      "guide": "BFMTV.fr",
       "enabled": true
     },
     {
@@ -139,6 +152,7 @@
       "mode": "webview",
       "package": "fr.canalplus.itele",
       "color": "#B91C1C",
+      "guide": "CNews.fr",
       "enabled": true
     },
     {
@@ -149,6 +163,7 @@
       "mode": "webview",
       "package": "fr.tf1.mytf1",
       "color": "#0F4C81",
+      "guide": "LCI.fr",
       "enabled": true
     },
     {
@@ -159,6 +174,7 @@
       "mode": "webview",
       "package": "fr.francetv.pluzz",
       "color": "#B45309",
+      "guide": "FranceInfo.fr",
       "enabled": true
     },
     {
@@ -169,6 +185,7 @@
       "mode": "external",
       "package": "com.canal.android.canal",
       "color": "#9D174D",
+      "guide": "CStar.fr",
       "enabled": false
     },
     {
@@ -178,6 +195,7 @@
       "url": "https://t18.fr/direct",
       "mode": "webview",
       "color": "#0E7490",
+      "guide": "T18.fr",
       "enabled": true
     },
     {
@@ -187,6 +205,7 @@
       "url": "https://novo19.ouest-france.fr/",
       "mode": "external",
       "color": "#7E22CE",
+      "guide": "NOVO19.fr",
       "enabled": true
     },
     {
@@ -197,6 +216,7 @@
       "mode": "webview",
       "package": "fr.tf1.mytf1",
       "color": "#1E40AF",
+      "guide": "TF1SeriesFilms.fr",
       "enabled": true
     },
     {
@@ -207,6 +227,7 @@
       "mode": "external",
       "package": "lequipe.fr",
       "color": "#B91C1C",
+      "guide": "LEquipe21.fr",
       "enabled": false
     },
     {
@@ -217,6 +238,7 @@
       "mode": "webview",
       "package": "fr.m6.m6replay",
       "color": "#BE123C",
+      "guide": "6ter.fr",
       "enabled": true
     },
     {
@@ -226,6 +248,7 @@
       "url": "https://www.rmcplus.fr/direct/rmc_story",
       "mode": "webview",
       "color": "#334155",
+      "guide": "Numero23.fr",
       "enabled": true
     },
     {
@@ -235,6 +258,7 @@
       "url": "https://www.rmcplus.fr/direct/rmc_decouverte",
       "mode": "webview",
       "color": "#15803D",
+      "guide": "RMCDecouverte.fr",
       "enabled": true
     },
     {
@@ -244,6 +268,7 @@
       "url": "https://www.rmcplus.fr/direct/rmc_life",
       "mode": "webview",
       "color": "#A21CAF",
+      "guide": "Cherie25.fr",
       "enabled": true
     }
   ]

@@ -5,7 +5,7 @@ officielles. Chaque chaîne s'ouvre dans une WebView sur sa page de direct ; le 
 la vidéo avec ses pubs et son DRM. L'appli ne lit aucun flux, ne bloque aucune pub et ne voit aucun
 mot de passe : on se connecte soi-même dans les pages des chaînes.
 
-État : prototype (TF1, France 2, M6). Android 8.0 ou plus, téléphones et tablettes, ARM 32 et 64 bits.
+État : version de test. Android 8.0 ou plus, téléphones et tablettes, ARM 32 et 64 bits.
 
 ## Installer sur un appareil
 
@@ -17,7 +17,9 @@ mot de passe : on se connecte soi-même dans les pages des chaînes.
 
 ## Comptes et plein écran
 
-Le bouton **Comptes** de l'accueil ouvre la page de connexion officielle de TF1+, france.tv, M6+ et RMC+.
+L'accueil montre l'émission en cours sur chaque chaîne, avec son image et son heure de fin.
+
+Le bouton **Comptes** de l'accueil indique si chaque compte est connecté et ouvre la page de connexion officielle de TF1+, france.tv, M6+ et RMC+.
 La session est commune à toutes les chaînes d'un même site.
 
 Une chaîne affiche son numéro et son nom, puis passe en plein écran dès que sa vidéo démarre. La page du
@@ -65,15 +67,23 @@ Les chaînes sont dans `app/src/main/assets/channels.json` :
 
 ```json
 { "id": "tf1", "number": 1, "name": "TF1", "url": "https://www.tf1.fr/tf1/direct",
-  "mode": "webview", "package": "fr.tf1.mytf1", "color": "#0B4EA2", "enabled": true }
+  "mode": "webview", "package": "fr.tf1.mytf1", "color": "#0B4EA2", "guide": "TF1.fr", "enabled": true }
 ```
 
 - `url` : page officielle du direct, en `https://` uniquement.
 - `mode` : `webview` (dans l'appli) ou `external` (ouvre l'appli officielle `package`, sinon le
   navigateur). Passer une chaîne en `external` si sa page refuse de lire dans l'appli.
+- `guide` : identifiant de la chaîne dans le guide des programmes (format XMLTV).
 - `enabled` : `false` pour masquer une chaîne.
 
 Un fichier invalide est refusé en entier. Après modification : recompiler et publier une version.
+
+## Guide des programmes
+
+Les programmes viennent du projet bénévole [XML TV Fr](https://github.com/racacax/XML-TV-Fr)
+(fichier TNT de xmltvfr.fr, publié une fois par jour). L'appli le lit directement, le garde quelques
+jours sur l'appareil et télécharge les images depuis les adresses qu'il indique. L'adresse est dans
+`AppConfig.kt` (`GUIDE_URL`). Sans guide, l'accueil affiche les chaînes seules.
 
 ## Dépannage
 

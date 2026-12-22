@@ -63,6 +63,7 @@ class PlayerActivity : Activity() {
     private lateinit var errorText: TextView
     private lateinit var fullscreenHolder: FrameLayout
     private var tuning: View? = null
+    private var hintLine: TextView? = null
 
     private var customView: View? = null
     internal val isFullscreen: Boolean get() = customView != null
@@ -88,7 +89,7 @@ class PlayerActivity : Activity() {
         buildViews()
         setContentView(root)
         configureWebView()
-        if (account == null) autoFullscreen = AutoFullscreen(web, onNeedsViewer = ::showPage)
+        autoFullscreen = AutoFullscreen(web, ::showPage, ::saveSignIn, watchOnly = account != null)
         load()
     }
 
@@ -139,6 +140,8 @@ class PlayerActivity : Activity() {
         content.addView(topBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         account?.let { a ->
             content.addView(TextView(this).apply {
+                hintLine = this
+                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
                 text = getString(a.hint)
                 setTextColor(Palette.TEXT_MUTED)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
@@ -193,9 +196,29 @@ class PlayerActivity : Activity() {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(8) })
+        Guide.current.at(channel.guide, System.currentTimeMillis())?.let { programme ->
+            addView(TextView(context).apply {
+                text = programme.title
+                setTextColor(Palette.TEXT_MUTED)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+                gravity = Gravity.CENTER
+                setPadding(dp(32), 0, dp(32), 0)
+            }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(8) })
+        }
         addView(ProgressBar(context).apply {
             indeterminateTintList = android.content.res.ColorStateList.valueOf(Palette.TEXT_MUTED)
         }, LinearLayout.LayoutParams(dp(32), dp(32)).apply { topMargin = dp(32) })
+    }
+
+    private fun saveSignIn(signedIn: Boolean) {
+        val site = Accounts.all.firstOrNull { it.domain == channel.drmDomain } ?: return
+        // A sign-in page shows its form before signing in: it only ever confirms.
+        if (if (account == null) channel.id in site.openChannels else !signedIn) return
+        AccountStatus.set(this, site, signedIn)
+        if (account != null && signedIn) hintLine?.apply {
+            text = getString(R.string.account_done)
+            setTextColor(Palette.POSITIVE)
+        }
     }
 
     /** Uncovers the page: it needs the viewer, or the video is already full screen. */
@@ -272,6 +295,7 @@ class PlayerActivity : Activity() {
             /** Also runs when a page signs in without reloading: the session is saved at once. */
             override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
                 CookieManager.getInstance().flush()
+                account?.let { if (AccountStatus.hasSessionCookie(it)) saveSignIn(true) }
             }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {

@@ -17,6 +17,7 @@ object Palette {
     const val TEXT = 0xFFFFFFFF.toInt()
     const val TEXT_MUTED = 0xFFB4B8C2.toInt() // 9.6:1 on GROUND
     const val OUTLINE = 0xFF3A3E48.toInt()
+    const val POSITIVE = 0xFF7BD88F.toInt() // 11:1 on GROUND
     const val RIPPLE = 0x40FFFFFF
 }
 

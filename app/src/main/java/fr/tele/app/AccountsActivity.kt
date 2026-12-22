@@ -16,6 +16,7 @@ import android.widget.TextView
 
 /** One row per account: sign in once, and every channel of that group opens directly. */
 class AccountsActivity : Activity() {
+    private var channels: ChannelList? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -24,7 +25,13 @@ class AccountsActivity : Activity() {
             finish()
             return
         }
-        setContentView(buildContent(list))
+        channels = list
+    }
+
+    /** Built again on each return, so the state follows the sign-in that was just made. */
+    override fun onResume() {
+        super.onResume()
+        channels?.let { setContentView(buildContent(it)) }
     }
 
     private fun buildContent(list: ChannelList): ScrollView {
@@ -74,7 +81,29 @@ class AccountsActivity : Activity() {
         }
     }
 
+    /** The state in words, with a mark when signed in: never by colour alone. */
+    private fun status(signedIn: Boolean?) = TextView(this).apply {
+        text = getString(when (signedIn) {
+            true -> R.string.account_signed_in
+            false -> R.string.account_signed_out
+            null -> R.string.account_unknown
+        })
+        setTextColor(if (signedIn == true) Palette.POSITIVE else Palette.TEXT_MUTED)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        gravity = Gravity.CENTER_VERTICAL
+        if (signedIn == true) {
+            val mark = getDrawable(R.drawable.ic_check)?.mutate()?.apply {
+                setTint(Palette.POSITIVE)
+                setBounds(0, 0, dp(18), dp(18))
+            }
+            setCompoundDrawablesRelative(mark, null, null, null)
+            compoundDrawablePadding = dp(6)
+        }
+    }
+
     private fun row(account: Account, channels: List<Channel>) = LinearLayout(this).apply {
+        val signedIn = AccountStatus.get(context, account)
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         setPadding(0, dp(16), 0, dp(16))
@@ -92,9 +121,11 @@ class AccountsActivity : Activity() {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                 setLineSpacing(0f, 1.15f)
             }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(4) })
+            addView(status(signedIn), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(8) })
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(16) })
-        addView(textButton(getString(R.string.sign_in), filled = false) {
+        addView(textButton(getString(if (signedIn == true) R.string.account_manage else R.string.sign_in), filled = false) {
             startActivity(Intent(context, PlayerActivity::class.java).putExtra(PlayerActivity.EXTRA_ACCOUNT, account.domain))
-        }.apply { contentDescription = getString(R.string.sign_in_description, account.name) })
+        }.apply { contentDescription = getString(
+                if (signedIn == true) R.string.account_manage_description else R.string.sign_in_description, account.name) })
     }
 }

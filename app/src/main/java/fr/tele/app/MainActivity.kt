@@ -1,12 +1,14 @@
 package fr.tele.app
 
 import android.app.Activity
-import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
 import android.util.TypedValue
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
@@ -14,14 +16,22 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextClock
 import android.widget.TextView
-import kotlin.math.ceil
 
-/** Home screen: a channel guide of 16:9 cards, in TNT order. */
+/** Home screen: what is on now on every channel, in TNT order. */
 class MainActivity : Activity() {
 
     private lateinit var updateBanner: UpdateBanner
     private var pendingRelease: Release? = null
     private var waitingForPermission = false
+    private val rows = ArrayList<ChannelRow>()
+    private val clock = Handler(Looper.getMainLooper())
+    private val everyMinute = object : Runnable {
+        override fun run() {
+            showProgrammes()
+            Guide.load(this@MainActivity) { showProgrammes() }
+            clock.postDelayed(this, 60_000)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,8 +44,14 @@ class MainActivity : Activity() {
         Updater.check(this) { release -> showUpdate(release) }
     }
 
+    override fun onPause() {
+        clock.removeCallbacks(everyMinute)
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
+        everyMinute.run()
         // Back from the "install unknown apps" setting: carry on with the update.
         val release = pendingRelease
         if (waitingForPermission && release != null && !Updater.needsInstallPermission(this)) {
@@ -71,15 +87,15 @@ class MainActivity : Activity() {
 
     private fun buildContent(channels: List<Channel>): ScrollView {
         val widthDp = resources.configuration.screenWidthDp
-        val margin = dp(if (widthDp >= 600) 32 else 20)
+        val margin = dp(if (widthDp >= 600) 24 else 12)
 
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         column.addView(header(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-            bottomMargin = dp(24)
+            bottomMargin = dp(12)
         })
         updateBanner = UpdateBanner(this)
         column.addView(updateBanner, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-            bottomMargin = dp(24)
+            bottomMargin = dp(12)
         })
 
         if (channels.isEmpty()) {
@@ -89,7 +105,7 @@ class MainActivity : Activity() {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
             })
         } else {
-            column.addView(grid(channels, widthDp))
+            column.addView(guide(channels, widthDp))
         }
 
         return ScrollView(this).apply {
@@ -102,85 +118,43 @@ class MainActivity : Activity() {
         }
     }
 
-    /** App name on the left, accounts and the time on the right, as on a TV guide. */
+    /** The time, as on a TV guide, and the accounts. */
     private fun header() = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        addView(TextView(context).apply {
-            text = getString(R.string.app_name)
-            setTextColor(Palette.TEXT)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            letterSpacing = -0.01f
-        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        addView(textButton(getString(R.string.accounts), filled = false) {
-            startActivity(Intent(context, AccountsActivity::class.java))
-        }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(16) })
+        setPadding(dp(8), 0, dp(8), 0)
         addView(TextClock(context).apply {
             format24Hour = "HH:mm"
             format12Hour = "HH:mm"
-            setTextColor(Palette.TEXT_MUTED)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            setTextColor(Palette.TEXT)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             fontFeatureSettings = "tnum"
+        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        addView(textButton(getString(R.string.accounts), filled = false) {
+            startActivity(Intent(context, AccountsActivity::class.java))
         })
     }
 
-    private fun grid(channels: List<Channel>, widthDp: Int): LinearLayout {
-        // About 260 dp per card: 2 columns on a phone, 3 to 5 on a tablet.
-        val columns = (widthDp / 260).coerceIn(2, 5)
-        val rows = ceil(channels.size / columns.toDouble()).toInt()
-        val gap = dp(16)
-        val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        for (r in 0 until rows) {
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+    /** The guide in TNT order: one column on a phone, two or three on a tablet. */
+    private fun guide(channels: List<Channel>, widthDp: Int): LinearLayout {
+        val columns = (widthDp / 400).coerceIn(1, 3)
+        val guide = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        for (line in channels.chunked(columns)) {
+            val row = LinearLayout(this).apply { isBaselineAligned = false }
             for (c in 0 until columns) {
-                val index = r * columns + c
-                val lp = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (c > 0) marginStart = gap }
-                row.addView(if (index < channels.size) card(channels[index]) else FrameLayout(this), lp)
+                val lp = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { if (c > 0) marginStart = dp(16) }
+                val channel = line.getOrNull(c)
+                row.addView(channel?.let { ChannelRow(this, it) { open(it) }.also(rows::add) } ?: View(this), lp)
             }
-            grid.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-                if (r > 0) topMargin = gap
-            })
+            guide.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = dp(8) })
         }
-        return grid
+        return guide
     }
 
-    private fun card(channel: Channel): FrameLayout {
-        val card = AspectFrame(this).apply {
-            background = pressable(channel.color, dp(14).toFloat())
-            isClickable = true
-            isFocusable = true
-            contentDescription = getString(R.string.tile_description, channel.number, channel.name)
-            setOnClickListener { open(channel) }
-            setPadding(dp(14), dp(10), dp(14), dp(12))
-        }
-        card.addView(TextView(this).apply {
-            text = channel.number.toString()
-            setTextColor(Palette.TEXT)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            fontFeatureSettings = "tnum"
-            includeFontPadding = false
-            importantForAccessibility = TextView.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.START))
-        card.addView(TextView(this).apply {
-            text = channel.name
-            setTextColor(Palette.TEXT)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            importantForAccessibility = TextView.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.START))
-        if (channel.mode == ChannelMode.EXTERNAL) {
-            card.addView(android.widget.ImageView(this).apply {
-                setImageResource(R.drawable.ic_open)
-                imageTintList = android.content.res.ColorStateList.valueOf(Palette.TEXT)
-                importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, FrameLayout.LayoutParams(dp(20), dp(20), Gravity.TOP or Gravity.END))
-        }
-        return card
+    /** Matches the lines with the time: programme, progress and picture. */
+    internal fun showProgrammes(now: Long = System.currentTimeMillis(), data: GuideData = Guide.current) {
+        for (row in rows) row.bind(data.at(row.channel.guide, now), now)
     }
 
     private fun open(channel: Channel) {
@@ -190,17 +164,5 @@ class MainActivity : Activity() {
                 Intent(this, PlayerActivity::class.java).putExtra(PlayerActivity.EXTRA_CHANNEL_ID, channel.id)
             )
         }
-    }
-}
-
-/** A FrameLayout whose height follows its width at 16:9, like a TV picture. */
-class AspectFrame(context: Context) : FrameLayout(context) {
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val width = MeasureSpec.getSize(widthMeasureSpec)
-        val height = width * 9 / 16
-        super.onMeasure(
-            MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY),
-        )
     }
 }

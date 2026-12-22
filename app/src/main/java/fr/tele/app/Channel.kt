@@ -16,6 +16,8 @@ data class Channel(
     val packageName: String?,
     val color: Int,
     val enabled: Boolean,
+    /** Channel id in the XMLTV programme guide, or null when it has none. */
+    val guide: String? = null,
 ) {
     /** Host of the live page, e.g. "www.tf1.fr". */
     val host: String get() = URI(url).host.lowercase()
@@ -51,6 +53,7 @@ object ChannelParser {
     private val ID = Regex("^[a-z0-9][a-z0-9_-]{0,31}$")
     private val PACKAGE = Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z][a-zA-Z0-9_]*)+$")
     private val COLOR = Regex("^#[0-9a-fA-F]{6}$")
+    private val GUIDE = Regex("^[A-Za-z0-9.+-]{1,40}$")
     private const val DEFAULT_COLOR = 0xFF2A2D34.toInt()
 
     /**
@@ -111,7 +114,9 @@ object ChannelParser {
         } else {
             true
         }
-        return Channel(id, number, name, url, mode, pkg, color, enabled)
+        val guide = o.optString("guide", "").ifEmpty { null }
+        if (guide != null && !GUIDE.matches(guide)) fail("guide invalide")
+        return Channel(id, number, name, url, mode, pkg, color, enabled, guide)
     }
 
     fun isHttpsUrl(url: String): Boolean = try {

@@ -16,6 +16,10 @@ class AutoFullscreen(
     private val web: WebView,
     /** The page is waiting for the viewer (cookies, sign-in, message) or is taking too long. */
     private val onNeedsViewer: () -> Unit,
+    /** True once the video plays, false when the page asks to sign in. */
+    private val onSignedIn: (Boolean) -> Unit,
+    /** On a sign-in page: only watch the state, never go full screen. */
+    private val watchOnly: Boolean = false,
 ) {
 
     private var active = false
@@ -43,10 +47,12 @@ class AutoFullscreen(
 
     private fun look() {
         if (!active) return
-        web.evaluateJavascript(FIND_PLAYER_JS) { answer ->
+        web.evaluateJavascript(FIND_PLAYER_JS.replace("WATCH_ONLY", watchOnly.toString())) { answer ->
             if (!active) return@evaluateJavascript
-            if (answer == "\"ask\"" || ++looks == MAX_HIDDEN_LOOKS) onNeedsViewer()
-            if (answer == "\"tap\"") {
+            if (answer == "\"login\"" || answer == "\"ask\"") onSignedIn(false)
+            if (answer in SIGNED_IN) onSignedIn(true)
+            if (answer in NEEDS_VIEWER || ++looks == MAX_HIDDEN_LOOKS) onNeedsViewer()
+            if (answer == "\"tap\"" && !watchOnly) {
                 tap()
                 if (++taps >= MAX_TAPS) {
                     onNeedsViewer()
@@ -72,17 +78,21 @@ class AutoFullscreen(
     private companion object {
         const val PERIOD_MS = 900L
         const val MAX_TAPS = 4
+        val SIGNED_IN = setOf("\"tap\"", "\"blocked\"", "\"profile\"")
+        val NEEDS_VIEWER = setOf("\"login\"", "\"blocked\"", "\"profile\"", "\"ask\"")
         const val MAX_HIDDEN_LOOKS = 16 // about 15 seconds
 
         /**
          * Answers "tap" once a large video is playing, or a large known embedded player is visible,
-         * and nothing (cookie notice, menu) covers its centre. Answers "ask" when the page shows a
-         * cookie notice, a sign-in button or an ad-blocker message, and "wait" otherwise.
+         * and nothing (cookie notice, menu) covers its centre. Answers "ask" for a cookie
+         * notice, "login" for a sign-in button, "blocked" for the ad-blocker message that TF1+ shows to
+         * signed-in viewers only, "profile" for its choice of profile after signing in, and "wait" otherwise.
          */
         val FIND_PLAYER_JS = """
             (function () {
               if (document.fullscreenElement) return 'full';
-              if (/bloqueur de publicit/i.test(document.body ? document.body.innerText : '')) return 'ask';
+              if (/(^|\.)tf1\.fr$/.test(location.hostname) && /^\/profils/.test(location.pathname)) return 'profile';
+              if (/bloqueur de publicit/i.test(document.body ? document.body.innerText : '')) return 'blocked';
               var nodes = [];
               (function walk(root) {
                 root.querySelectorAll('*').forEach(function (e) {
@@ -93,16 +103,21 @@ class AutoFullscreen(
               function up(e) { return e.parentElement || (e.getRootNode && e.getRootNode().host) || null; }
               function within(e, box) { for (; e; e = up(e)) if (e === box) return true; return false; }
               function waiting() {
-                var ask = /^(tout accepter|accepter|j['’]accepte|se connecter|s['’]inscrire|créer un compte)( →)?$/i, found = false;
+                var cookies = /^(tout accepter|accepter|j['’]accepte)( →)?$/i;
+                var login = /^(se connecter|s['’]inscrire|créer un compte)$/i, found = 'wait';
                 (function walk(root) {
                   root.querySelectorAll('*').forEach(function (e) {
-                    if (found) return;
+                    if (found === 'ask') return;
                     if (e.shadowRoot) walk(e.shadowRoot);
-                    if (/^(BUTTON|A|SPAN|DIV)$/.test(e.tagName) && e.childElementCount < 3 &&
-                      ask.test((e.textContent || '').trim()) && e.getClientRects().length) found = true;
+                    if (/^(BUTTON|A|SPAN|DIV)$/.test(e.tagName) && e.childElementCount < 3) {
+                      var label = (e.textContent || '').trim();
+                      if (label.length > 20 || !e.getClientRects().length) return;
+                      if (cookies.test(label)) found = 'ask';
+                      else if (login.test(label)) found = 'login';
+                    }
                   });
                 })(document);
-                return found ? 'ask' : 'wait';
+                return found;
               }
               function area(e) { var r = e.getBoundingClientRect(); return r.width * r.height; }
               function large(e) {
@@ -142,6 +157,7 @@ class AutoFullscreen(
               var hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
               if (!hit || !(within(hit, box) || within(box, hit))) return waiting();
 
+              if (WATCH_ONLY) return 'tap';
               var layer = document.createElement('div');
               layer.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2147483647;background:transparent';
               layer.addEventListener('click', function (ev) {
