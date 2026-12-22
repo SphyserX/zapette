@@ -4,6 +4,9 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
+import android.widget.TextClock
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -11,6 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.util.TimeZone
 
 /**
  * Renders the app's own screens at phone and tablet sizes into app/build/screenshots/.
@@ -21,7 +25,34 @@ import java.io.File
 @Config(sdk = [34])
 class ScreenshotTest {
 
+    private val zone = TimeZone.getDefault()
+
+    /** The same captures whatever the machine's time zone, and no server answers. */
+    @Before
+    fun setUp() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Paris"))
+        FakeNetwork.unreachable(AppConfig.GUIDE_URL, AppConfig.LATEST_RELEASE_API, AppConfig.CHANNELS_URL)
+    }
+
+    @After
+    fun tearDown() = TimeZone.setDefault(zone)
+
+    /** Stops the header clock at the time of the made-up programmes, and lays the screen out again. */
+    private fun still(root: View) {
+        for (clock in root.all<TextClock>()) {
+            clock.format12Hour = "'21:10'"
+            clock.format24Hour = "'21:10'"
+        }
+        root.all<View>().forEach { it.forceLayout() }
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(root.width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(root.height, View.MeasureSpec.EXACTLY),
+        )
+        root.layout(0, 0, root.width, root.height)
+    }
+
     private fun save(view: View, name: String) {
+        still(view)
         val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bitmap))
         val dir = File("build/screenshots").apply { mkdirs() }
@@ -55,13 +86,7 @@ class ScreenshotTest {
     fun homePhoneWithUpdate() {
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         activity.showUpdate(Release(Version(0, 2, 0), "https://github.com/x/y/releases/download/v0.2.0/a.apk", 1, "https://github.com/x/y"))
-        val root = activity.window.decorView
-        root.measure(
-            View.MeasureSpec.makeMeasureSpec(root.width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(root.height, View.MeasureSpec.EXACTLY),
-        )
-        root.layout(0, 0, root.width, root.height)
-        save(root, "home-phone-update")
+        save(activity.window.decorView, "home-phone-update")
     }
 
     /** Home with made-up programmes and no pictures: also used for the README. */
@@ -78,13 +103,7 @@ class ScreenshotTest {
         }
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         activity.showProgrammes(now, GuideData.deserialize(lines.joinToString("\n")))
-        val root = activity.window.decorView
-        root.measure(
-            View.MeasureSpec.makeMeasureSpec(root.width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(root.height, View.MeasureSpec.EXACTLY),
-        )
-        root.layout(0, 0, root.width, root.height)
-        save(root, name)
+        save(activity.window.decorView, name)
     }
 
     @Test @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")

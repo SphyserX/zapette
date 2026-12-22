@@ -30,7 +30,6 @@ class HomeListTest {
 
     @Before
     fun setUp() {
-        resetStatics(ChannelStore::class.java, "apk", "list")
         val cm = context.getSystemService(ConnectivityManager::class.java)!!
         val caps = ShadowNetworkCapabilities.newInstance()
         shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)

@@ -49,8 +49,6 @@ class ChannelStoreTest {
 
     @Before
     fun setUp() {
-        restart()
-        FakeNetwork.requests.clear()
         versionCode(7)
         online(true)
     }

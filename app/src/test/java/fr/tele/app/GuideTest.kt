@@ -69,11 +69,8 @@ class GuideTest {
     @Test
     fun followsTheGuideIdsOfTheCurrentList() {
         val context = RuntimeEnvironment.getApplication()
-        resetStatics(ChannelStore::class.java, "apk", "list")
-        resetStatics(Guide::class.java, "lastTry", "lastIds")
         val apkText = File("src/main/assets/channels.json").readText()
         val ids = ChannelParser.parse(apkText).visible.mapNotNull { it.guide } + "Nouvelle.fr"
-        FakeNetwork.requests.clear()
         FakeNetwork.answer { Reply(body = guideOfNow(ids)) }
         fun load() {
             Guide.load(context) {}
