@@ -60,7 +60,7 @@ android {
 dependencies {
     testImplementation("junit:junit:4.13.2")
     // Android's org.json is a stub in JVM unit tests: use the real library there.
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20261213")
     // Renders the native screens on the JVM to check layout at phone and tablet sizes.
     testImplementation("org.robolectric:robolectric:4.14.1")
     // Device tests only: nothing from AndroidX ships in the app.
