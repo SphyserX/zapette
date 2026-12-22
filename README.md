@@ -2,10 +2,10 @@
 
 [![Tests](https://github.com/SphyserX/zapette/actions/workflows/tests.yml/badge.svg)](https://github.com/SphyserX/zapette/actions/workflows/tests.yml)
 
-**Télé**, une appli Android pour regarder les chaînes gratuites de la TNT en direct. On voit ce qui passe, on touche une
+**Zapette**, une appli Android pour regarder les chaînes gratuites de la TNT en direct. On voit ce qui passe, on touche une
 chaîne, elle s'ouvre en plein écran.
 
-> **Projet indépendant.** Télé n'est ni éditée, ni approuvée, ni soutenue par les chaînes citées ou leurs groupes. Elle
+> **Projet indépendant.** Zapette n'est ni éditée, ni approuvée, ni soutenue par les chaînes citées ou leurs groupes. Elle
 > ouvre leurs pages officielles, c'est tout. Les noms des chaînes appartiennent à leurs propriétaires.
 
 <p>
@@ -26,7 +26,7 @@ Il faut Android 8 ou plus, sur téléphone ou tablette.
 1. Sur l'appareil, ouvrez la [dernière version](https://github.com/SphyserX/zapette/releases/latest) et téléchargez le
    fichier `.apk`.
 2. Ouvrez-le. Android demande d'autoriser le navigateur à installer des applis : acceptez.
-3. Dans Télé, touchez **Comptes** et connectez-vous une fois à chaque site.
+3. Dans Zapette, touchez **Comptes** et connectez-vous une fois à chaque site.
 
 L'appli signale ensuite elle-même les nouvelles versions.
 
@@ -39,7 +39,7 @@ L'appli signale ensuite elle-même les nouvelles versions.
 
 ## Comment ça marche
 
-Télé ouvre la page de direct officielle de chaque chaîne. C'est le lecteur du site qui joue la vidéo, avec ses pubs et
+Zapette ouvre la page de direct officielle de chaque chaîne. C'est le lecteur du site qui joue la vidéo, avec ses pubs et
 ses protections. L'appli n'extrait aucun flux, ne bloque aucune pub et ne voit aucun mot de passe. Elle n'a ni traceur,
 ni statistiques, ni serveur. Le détail est dans [SECURITY.md](SECURITY.md).
 

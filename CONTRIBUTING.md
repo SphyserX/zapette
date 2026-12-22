@@ -5,7 +5,7 @@ Pour un changement important, ouvrez d'abord une issue : on se met d'accord avan
 
 ## Les limites du projet
 
-Télé ouvre les pages officielles des chaînes, rien d'autre. Une proposition est refusée si elle :
+Zapette ouvre les pages officielles des chaînes, rien d'autre. Une proposition est refusée si elle :
 
 - extrait ou rediffuse un flux vidéo ;
 - contourne un DRM, un compte obligatoire ou une restriction de pays ;

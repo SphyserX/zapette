@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Télé</string>
+    <string name="app_name">Zapette</string>
     <string name="channels_error">La liste des chaînes est illisible.</string>
     <string name="open_failed">Impossible d\'ouvrir cette chaîne.</string>
     <string name="tile_description">%2$s, chaîne %1$d</string>
@@ -16,7 +16,7 @@
     <string name="update_now">Mettre à jour</string>
     <string name="update_downloading">Téléchargement… %1$d %%</string>
     <string name="update_installing">Installation…</string>
-    <string name="update_permission">Autorisez Télé à installer ses mises à jour, puis revenez ici.</string>
+    <string name="update_permission">Autorisez Zapette à installer ses mises à jour, puis revenez ici.</string>
     <string name="update_failed">La mise à jour a échoué.</string>
     <string name="update_open_page">Télécharger</string>
     <string name="open_official_app">Ouvrir l\'appli officielle</string>
