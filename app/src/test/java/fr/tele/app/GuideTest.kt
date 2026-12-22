@@ -6,8 +6,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.zip.GZIPOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -44,6 +50,45 @@ class GuideTest {
         val again = GuideData.deserialize(parse().serialize())
         assertEquals(parse().at("France2.fr", at2110), again.at("France2.fr", at2110))
         assertTrue(GuideData.deserialize("abîmé\n\t\t\t\t\n").isEmpty)
+    }
+
+    /** A compressed guide with one programme on now for each of [ids]. */
+    private fun guideOfNow(ids: Collection<String>): ByteArray {
+        val format = DateTimeFormatter.ofPattern("yyyyMMddHHmmss Z").withZone(ZoneOffset.UTC)
+        val start = format.format(Instant.now().minusSeconds(600))
+        val stop = format.format(Instant.now().plusSeconds(3600))
+        val out = ByteArrayOutputStream()
+        GZIPOutputStream(out).bufferedWriter().use { w ->
+            w.write("<tv>")
+            for (id in ids) w.write("<programme start=\"$start\" stop=\"$stop\" channel=\"$id\"><title>$id</title></programme>")
+            w.write("</tv>")
+        }
+        return out.toByteArray()
+    }
+
+    @Test
+    fun followsTheGuideIdsOfTheCurrentList() {
+        val context = RuntimeEnvironment.getApplication()
+        resetStatics(ChannelStore::class.java, "apk", "list")
+        resetStatics(Guide::class.java, "lastTry", "lastIds")
+        val apkText = File("src/main/assets/channels.json").readText()
+        val ids = ChannelParser.parse(apkText).visible.mapNotNull { it.guide } + "Nouvelle.fr"
+        FakeNetwork.requests.clear()
+        FakeNetwork.answer { Reply(body = guideOfNow(ids)) }
+        fun load() {
+            Guide.load(context) {}
+            drain(Guide::class.java)
+        }
+        load()
+        load()
+        assertEquals(1, FakeNetwork.requests.size)
+        assertNull(Guide.current.at("Nouvelle.fr", System.currentTimeMillis()))
+
+        File(context.filesDir, "channels-7.json").writeText(apkText.replace("\"TF1.fr\"", "\"Nouvelle.fr\""))
+        resetStatics(ChannelStore::class.java, "list")
+        load()
+        assertEquals(2, FakeNetwork.requests.size)
+        assertEquals("Nouvelle.fr", Guide.current.at("Nouvelle.fr", System.currentTimeMillis())?.title)
     }
 
     @Test

@@ -13,22 +13,11 @@ import android.widget.TextView
 
 /** One row per account: sign in once, and every channel of that group opens directly. */
 class AccountsActivity : Activity() {
-    private var channels: ChannelList? = null
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        val list = runCatching { ChannelStore.embedded(this) }.getOrNull()
-        if (list == null) {
-            finish()
-            return
-        }
-        channels = list
-    }
-
-    /** Built again on each return, so the state follows the sign-in that was just made. */
+    /** Built again on each return, so it follows the sign-in just made and the current channel list. */
     override fun onResume() {
         super.onResume()
-        channels?.let { setContentView(buildContent(it)) }
+        val list = runCatching { ChannelStore.current(this) }.getOrNull() ?: return finish()
+        setContentView(buildContent(list))
     }
 
     private fun buildContent(list: ChannelList): ScrollView {

@@ -4,12 +4,14 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.widget.Toast
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -86,11 +88,22 @@ object Updater {
         }
     }
 
-    internal fun httpGet(url: String): String {
-        val c = open(url, accept = "application/vnd.github+json")
+    /** A text file from GitHub, refused beyond [maxBytes]. */
+    internal fun httpGet(url: String, accept: String? = "application/vnd.github+json", maxBytes: Int = 1024 * 1024): String {
+        val c = open(url, accept)
         try {
             if (c.responseCode != 200) throw IOException("HTTP ${c.responseCode}")
-            return c.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val out = ByteArrayOutputStream()
+            val buffer = ByteArray(16 * 1024)
+            c.inputStream.use { input ->
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    out.write(buffer, 0, n)
+                    if (out.size() > maxBytes) throw IOException("file too large")
+                }
+            }
+            return out.toString("UTF-8")
         } finally {
             c.disconnect()
         }
@@ -101,7 +114,7 @@ object Updater {
         var url = start
         repeat(5) {
             if (!ReleaseParser.isGithubDownload(url)) throw IOException("refused host")
-            val c = URL(url).openConnection() as HttpURLConnection
+            val c = Network.connect(URL(url))
             c.instanceFollowRedirects = false
             c.connectTimeout = 8000
             c.readTimeout = 15000
@@ -162,11 +175,7 @@ object Updater {
             ?: throw IOException("not an APK")
         if (info.packageName != context.packageName) throw IOException("other package")
         val current = context.packageManager.getPackageInfo(context.packageName, 0)
-        @Suppress("DEPRECATION")
-        val newCode = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
-        @Suppress("DEPRECATION")
-        val oldCode = if (Build.VERSION.SDK_INT >= 28) current.longVersionCode else current.versionCode.toLong()
-        if (newCode <= oldCode) throw IOException("not newer")
+        if (info.code <= current.code) throw IOException("not newer")
     }
 
     private fun install(context: Context, apk: File) {
@@ -191,6 +200,11 @@ object Updater {
         }
     }
 }
+
+/** The versionCode, on every supported version. */
+internal val PackageInfo.code: Long
+    @Suppress("DEPRECATION")
+    get() = if (Build.VERSION.SDK_INT >= 28) longVersionCode else versionCode.toLong()
 
 /** Receives the installer's answer; shows the system confirmation when Android asks for it. */
 class InstallResultReceiver : BroadcastReceiver() {

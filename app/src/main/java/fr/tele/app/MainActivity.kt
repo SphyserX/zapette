@@ -10,6 +10,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextClock
@@ -22,12 +23,17 @@ class MainActivity : Activity() {
     private var pendingRelease: Release? = null
     private var waitingForPermission = false
     private val rows = ArrayList<ChannelRow>()
+    private lateinit var listSlot: FrameLayout
+    private var shown: List<Channel>? = null
     private lateinit var offline: TextView
     private val clock = Handler(Looper.getMainLooper())
     private val everyMinute = object : Runnable {
         override fun run() {
+            showChannels()
             showProgrammes()
             offline.setVisible(!isOnline())
+            // The screen may have been closed by the time the list arrives.
+            ChannelStore.refresh(this@MainActivity) { if (!isDestroyed && showChannels()) showProgrammes() }
             Guide.load(this@MainActivity) { showProgrammes() }
             clock.postDelayed(this, 60_000)
         }
@@ -35,8 +41,8 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val channels = runCatching { ChannelStore.embedded(this).visible }.getOrDefault(emptyList())
-        setContentView(buildContent(channels))
+        setContentView(buildContent())
+        showChannels()
         Updater.check(this) { release -> showUpdate(release) }
     }
 
@@ -81,7 +87,24 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun buildContent(channels: List<Channel>): ScrollView {
+    /**
+     * Puts the current channel list on screen, in place: the page stays where it was scrolled and the notices stay.
+     * Returns false when that list is already shown.
+     */
+    private fun showChannels(): Boolean {
+        val channels = runCatching { ChannelStore.current(this).visible }.getOrDefault(emptyList())
+        if (channels == shown) return false
+        shown = channels
+        rows.clear()
+        listSlot.removeAllViews()
+        listSlot.addView(
+            if (channels.isEmpty()) label(getString(R.string.channels_error), 18f, Palette.TEXT_MUTED)
+            else guide(channels, resources.configuration.screenWidthDp)
+        )
+        return true
+    }
+
+    private fun buildContent(): ScrollView {
         val widthDp = resources.configuration.screenWidthDp
         val margin = dp(if (widthDp >= 600) 24 else 12)
 
@@ -101,11 +124,8 @@ class MainActivity : Activity() {
             setMargins(dp(8), 0, dp(8), dp(12))
         })
 
-        if (channels.isEmpty()) {
-            column.addView(label(getString(R.string.channels_error), 18f, Palette.TEXT_MUTED))
-        } else {
-            column.addView(guide(channels, widthDp))
-        }
+        listSlot = FrameLayout(this)
+        column.addView(listSlot, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
 
         return scrollingScreen(column, margin)
     }

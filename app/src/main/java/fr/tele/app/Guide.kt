@@ -112,11 +112,14 @@ object GuideParser {
 /** The programme guide: read from the device first, refreshed from the network when it gets old. */
 object Guide {
     private const val TAG = "Tele"
+    private const val PREFS = "guide"
+    private const val KEY_IDS = "ids"
     private const val MAX_BYTES = 40L * 1024 * 1024
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var data = GuideData.EMPTY
     private var lastTry = 0L
+    private var lastIds: Set<String>? = null
 
     val current: GuideData get() = data
 
@@ -130,16 +133,22 @@ object Guide {
                 if (!data.isEmpty) main.post(onReady)
             }
             val now = System.currentTimeMillis()
-            val fresh = !data.isEmpty && now - file.lastModified() < AppConfig.GUIDE_REFRESH_MS && data.lastEnd() > now
-            if (fresh || now - lastTry < AppConfig.GUIDE_RETRY_MS) return@execute
+            val ids = runCatching { ChannelStore.current(app).visible.mapNotNull { it.guide }.toSet() }.getOrNull()
+                ?: return@execute
+            // A new channel list may ask for guide ids that the saved guide was not read for.
+            val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val covered = prefs.getStringSet(KEY_IDS, null)?.containsAll(ids) == true
+            val fresh = covered && !data.isEmpty && now - file.lastModified() < AppConfig.GUIDE_REFRESH_MS && data.lastEnd() > now
+            if (fresh || (ids == lastIds && now - lastTry < AppConfig.GUIDE_RETRY_MS)) return@execute
             lastTry = now
+            lastIds = ids
             try {
-                val ids = ChannelStore.embedded(app).visible.mapNotNull { it.guide }.toSet()
                 val newer = download(ids, now)
                 if (newer.isEmpty) throw IOException("empty guide")
                 val part = File(app.filesDir, "guide.part")
                 part.writeText(newer.serialize())
                 if (!part.renameTo(file)) throw IOException("cannot save")
+                prefs.edit().putStringSet(KEY_IDS, ids).apply()
                 data = newer
                 main.post(onReady)
             } catch (e: Exception) {
@@ -149,7 +158,7 @@ object Guide {
     }
 
     private fun download(ids: Set<String>, now: Long): GuideData {
-        val c = URL(AppConfig.GUIDE_URL).openConnection() as HttpURLConnection
+        val c = Network.connect(URL(AppConfig.GUIDE_URL))
         c.connectTimeout = 10_000
         c.readTimeout = 20_000
         c.setRequestProperty("User-Agent", "Tele-Android")

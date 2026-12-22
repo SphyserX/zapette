@@ -59,6 +59,11 @@ object ChannelParser {
     /**
      * Parses and validates a channels.json document.
      * Any invalid channel rejects the whole document, so the caller keeps its previous valid copy.
+     *
+     * Installed versions keep reading the file of the main branch, so a change of format must stay readable by them:
+     * new fields are ignored, at the root and in a channel, but a new "mode" value or another type or range for a
+     * known field rejects the whole file. "version" never goes down: a list older than the APK's is not used.
+     * The file stays under [AppConfig.CHANNELS_MAX_BYTES].
      */
     fun parse(text: String): ChannelList {
         val root = try {

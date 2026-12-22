@@ -9,7 +9,6 @@ import android.util.LruCache
 import android.widget.ImageView
 import java.io.File
 import java.io.IOException
-import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.Executors
@@ -62,7 +61,7 @@ object Previews {
     }
 
     private fun download(url: String): ByteArray {
-        val c = URL(url).openConnection() as HttpURLConnection
+        val c = Network.connect(URL(url))
         c.connectTimeout = 8000
         c.readTimeout = 12000
         try {

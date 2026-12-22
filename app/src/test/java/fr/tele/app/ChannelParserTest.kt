@@ -114,6 +114,14 @@ class ChannelParserTest {
         assertInvalid(doc(channel(extra = ""","color":"blue"""")))
     }
 
+    /** What a later file format may add without being refused by the versions already installed. */
+    @Test
+    fun unknownFieldsAreIgnoredButNotUnknownModes() {
+        val later = """{"version":9,"region":"fr","channels":[${channel(extra = ""","logo":{"dp":48},"tags":["a"]""")}]}"""
+        assertEquals("tf1", ChannelParser.parse(later).channels.single().id)
+        assertInvalid("""{"version":9,"channels":[${channel()},${channel(id = "new", number = 2, mode = "cast", extra = ""","enabled":false""")}]}""")
+    }
+
     @Test
     fun drmDomainIsTheSiteDomain() {
         assertEquals("tf1.fr", registrableDomain("www.tf1.fr"))
