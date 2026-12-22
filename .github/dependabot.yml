@@ -18,3 +18,14 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+  - package-ecosystem: npm
+    directory: /tests/player
+    schedule:
+      interval: monthly
+    groups:
+      npm:
+        patterns: ["*"]
+    # Major versions are raised by hand.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
