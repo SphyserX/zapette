@@ -21,4 +21,12 @@
     <string name="update_failed">La mise à jour a échoué.</string>
     <string name="update_open_page">Télécharger</string>
     <string name="open_official_app">Ouvrir l\'appli officielle</string>
+    <string name="accounts">Comptes</string>
+    <string name="back_to_accounts_description">Revenir aux comptes</string>
+    <string name="accounts_intro">Connectez-vous une fois à chaque compte : toutes ses chaînes s\'ouvrent ensuite directement. Les autres chaînes n\'ont pas besoin de compte.</string>
+    <string name="sign_in">Se connecter</string>
+    <string name="sign_in_description">Se connecter à %1$s</string>
+    <string name="account_hint_direct">Acceptez les cookies, entrez votre e-mail et votre mot de passe, puis revenez aux comptes.</string>
+    <string name="account_hint_stay">Acceptez les cookies, cochez « Rester connecté », puis revenez aux comptes une fois connecté.</string>
+    <string name="account_hint_from_channel">Acceptez les cookies, touchez « Se connecter » dans la page, entrez votre e-mail, puis revenez aux comptes.</string>
 </resources>

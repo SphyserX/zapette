@@ -102,7 +102,7 @@ class MainActivity : Activity() {
         }
     }
 
-    /** App name on the left, the time on the right, as on a TV guide. */
+    /** App name on the left, accounts and the time on the right, as on a TV guide. */
     private fun header() = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -113,6 +113,9 @@ class MainActivity : Activity() {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             letterSpacing = -0.01f
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        addView(textButton(getString(R.string.accounts), filled = false) {
+            startActivity(Intent(context, AccountsActivity::class.java))
+        }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(16) })
         addView(TextClock(context).apply {
             format24Hour = "HH:mm"
             format12Hour = "HH:mm"

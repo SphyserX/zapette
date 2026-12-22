@@ -15,6 +15,13 @@ mot de passe : on se connecte soi-même dans les pages des chaînes.
 3. Ou, depuis un ordinateur avec le câble USB et le débogage USB activé :
    `adb install -r zapette-0.1.0.apk`
 
+## Comptes et plein écran
+
+Le bouton **Comptes** de l'accueil ouvre la page de connexion officielle de TF1+, france.tv, M6+ et RMC+.
+La session est commune à toutes les chaînes d'un même site.
+
+Une chaîne passe en plein écran dès que sa vidéo démarre. Retour ramène à la liste des chaînes.
+
 ## Mettre à jour
 
 L'appli vérifie les Releases au démarrage (au plus toutes les 6 heures). Si une version plus récente

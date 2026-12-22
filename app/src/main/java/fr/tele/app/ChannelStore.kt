@@ -17,7 +17,7 @@ object ChannelStore {
 }
 
 /**
- * Pads [view] so content stays clear of the status bar, navigation bar and display cutout.
+ * Pads [view] so content stays clear of the status bar, navigation bar, display cutout and keyboard.
  * Needed because Android 15 draws apps edge to edge.
  */
 fun Activity.applySystemBarPadding(view: View, extra: Int) {
@@ -32,7 +32,9 @@ fun Activity.applySystemBarPadding(view: View, extra: Int) {
     }
     view.setOnApplyWindowInsetsListener { v, insets ->
         val (l, t, r, b) = if (android.os.Build.VERSION.SDK_INT >= 30) {
-            val i = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+            val i = insets.getInsets(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()
+            )
             listOf(i.left, i.top, i.right, i.bottom)
         } else {
             @Suppress("DEPRECATION")

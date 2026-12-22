@@ -64,6 +64,23 @@ class ScreenshotTest {
         save(root, "home-phone-update")
     }
 
+    private fun accounts(name: String) {
+        val activity = Robolectric.buildActivity(AccountsActivity::class.java).setup().get()
+        save(activity.window.decorView, name)
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-port-xxhdpi")
+    fun accountsSmallPhone() = accounts("accounts-small-phone")
+
+    @Test @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
+    fun accountsTablet() = accounts("accounts-tablet")
+
+    @Test @Config(qualifiers = "w360dp-h740dp-port-xxhdpi", fontScale = 1.5f)
+    fun accountsLargeText() = accounts("accounts-large-text")
+
+    @Test @Config(qualifiers = "w360dp-h740dp-port-xxhdpi", fontScale = 1.5f)
+    fun homeLargeText() = home("home-large-text")
+
     @Test @Config(qualifiers = "w411dp-h891dp-port-xxhdpi")
     fun playerPhone() = player("player-phone")
 
