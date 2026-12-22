@@ -7,8 +7,6 @@ import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -45,6 +43,7 @@ class PlayerActivity : Activity() {
         /** Domain of an [Account]: opens its sign-in page instead of a channel. */
         const val EXTRA_ACCOUNT = "account"
         private const val TAG = "Tele"
+        private const val ONLINE_CHECK_MS = 2000L
 
         /** Pauses every video element of the page when the app leaves the screen. */
         private const val PAUSE_MEDIA_JS =
@@ -64,6 +63,7 @@ class PlayerActivity : Activity() {
     private lateinit var fullscreenHolder: FrameLayout
     private var tuning: View? = null
     private var hintLine: TextView? = null
+    private var officialApp: View? = null
 
     private var customView: View? = null
     internal val isFullscreen: Boolean get() = customView != null
@@ -126,11 +126,12 @@ class PlayerActivity : Activity() {
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        // On narrow screens the button keeps only its icon so the channel name stays readable.
+        // A shorter label on narrow screens, so the channel name stays readable.
         val wide = resources.configuration.screenWidthDp >= 600
-        topBar.addView(textButton(if (wide) getString(R.string.official_app) else "", filled = false, icon = R.drawable.ic_open) {
+        topBar.addView(textButton(getString(if (wide) R.string.official_app else R.string.official_app_short), filled = false, icon = R.drawable.ic_open) {
             OfficialApp.open(this, channel)
         }.apply {
+            officialApp = this
             contentDescription = getString(R.string.official_app_description, channel.name)
             background = pressable(Color.TRANSPARENT, dp(12).toFloat())
             // Signing in happens in this app's own session, so the official app is no help there.
@@ -251,6 +252,7 @@ class PlayerActivity : Activity() {
 
     private fun showError(message: String) {
         showPage()
+        officialApp?.visibility = View.INVISIBLE // the panel has the same button, in full
         errorText.text = message
         errorPanel.setVisible(true)
         progress.visibility = View.INVISIBLE
@@ -381,21 +383,21 @@ class PlayerActivity : Activity() {
         }
     }
 
+    /** Starts the channel by itself once the connection is back. */
+    private val retryWhenOnline = Runnable { if (errorPanel.isShown) load() }
+
     private fun load() {
         mainFrameFailed = false
         errorPanel.setVisible(false)
+        if (account == null) officialApp?.visibility = View.VISIBLE
         if (!isOnline()) {
             mainFrameFailed = true
             showError(getString(R.string.error_offline))
+            root.removeCallbacks(retryWhenOnline)
+            root.postDelayed(retryWhenOnline, ONLINE_CHECK_MS)
             return
         }
         if (web.url == null) web.loadUrl(startUrl) else web.reload()
-    }
-
-    private fun isOnline(): Boolean {
-        val cm = getSystemService(ConnectivityManager::class.java) ?: return true
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
-        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
     // ------------------------------------------------------------ fullscreen
@@ -473,6 +475,7 @@ class PlayerActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (::root.isInitialized) root.removeCallbacks(retryWhenOnline)
         if (::web.isInitialized) {
             (web.parent as? FrameLayout)?.removeView(web)
             web.stopLoading()

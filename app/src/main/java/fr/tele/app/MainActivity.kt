@@ -24,10 +24,12 @@ class MainActivity : Activity() {
     private var pendingRelease: Release? = null
     private var waitingForPermission = false
     private val rows = ArrayList<ChannelRow>()
+    private lateinit var offline: TextView
     private val clock = Handler(Looper.getMainLooper())
     private val everyMinute = object : Runnable {
         override fun run() {
             showProgrammes()
+            offline.setVisible(!isOnline())
             Guide.load(this@MainActivity) { showProgrammes() }
             clock.postDelayed(this, 60_000)
         }
@@ -93,9 +95,19 @@ class MainActivity : Activity() {
         column.addView(header(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
             bottomMargin = dp(12)
         })
+        offline = TextView(this).apply {
+            text = getString(R.string.offline_home)
+            setTextColor(Palette.TEXT)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+            background = rounded(Palette.SURFACE, dp(14).toFloat(), dp(1), Palette.OUTLINE)
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+            visibility = View.GONE
+        }
+        column.addView(offline, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(8), 0, dp(8), dp(12)) })
         updateBanner = UpdateBanner(this)
         column.addView(updateBanner, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-            bottomMargin = dp(12)
+            setMargins(dp(8), 0, dp(8), dp(12))
         })
 
         if (channels.isEmpty()) {

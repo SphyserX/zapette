@@ -2,6 +2,9 @@ package fr.tele.app
 
 import android.content.Intent
 import android.os.SystemClock
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
@@ -20,9 +23,24 @@ class AutoFullscreenDeviceTest {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val activity = instrumentation.startActivitySync(intent) as PlayerActivity
         val end = SystemClock.uptimeMillis() + 30_000
-        while (!activity.isFullscreen && SystemClock.uptimeMillis() < end) SystemClock.sleep(250)
+        while (!activity.isFullscreen && SystemClock.uptimeMillis() < end) {
+            instrumentation.runOnMainSync { acceptCookies(activity.window.decorView) }
+            SystemClock.sleep(500)
+        }
         val reached = activity.isFullscreen
         instrumentation.runOnMainSync { activity.finish() }
         assertTrue("still not full screen after 30 s", reached)
+    }
+
+    /** On a fresh install the site first shows its cookie notice, which only the viewer answers in real use. */
+    private fun acceptCookies(view: View) {
+        if (view is WebView) {
+            view.evaluateJavascript(
+                "[...document.querySelectorAll('button')].filter(b => /^j.accepte$/i.test(b.textContent.trim())).forEach(b => b.click())",
+                null,
+            )
+        } else if (view is ViewGroup) {
+            for (i in 0 until view.childCount) acceptCookies(view.getChildAt(i))
+        }
     }
 }

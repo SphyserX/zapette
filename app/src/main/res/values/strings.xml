@@ -36,4 +36,6 @@
     <string name="account_manage">Gérer</string>
     <string name="account_manage_description">Gérer le compte %1$s</string>
     <string name="account_done">Vous êtes connecté. Revenez aux comptes.</string>
+    <string name="offline_home">Pas de connexion Internet. Vérifiez le Wi-Fi.</string>
+    <string name="official_app_short">Appli</string>
 </resources>
