@@ -23,6 +23,6 @@ cp "$APK_SRC" "$APK"
 BUILD_TOOLS="$(ls -d "$HOME"/build/android-toolchain/sdk/build-tools/*/ | sort -V | tail -n 1)"
 "${BUILD_TOOLS}apksigner" verify "$APK"
 
-gh release create "$TAG" "$APK" --repo "$REPO" --title "Télé $VERSION" \
+gh release create "$TAG" "$APK" --repo "$REPO" --title "Zapette $VERSION" \
   --notes "Installer ou mettre à jour : télécharger zapette-$VERSION.apk sur l'appareil et l'ouvrir. Les appareils déjà équipés proposent la mise à jour au démarrage."
 gh release view "$TAG" --repo "$REPO" --json tagName,assets --jq '.tagName, (.assets[] | .name + " " + (.size|tostring))'

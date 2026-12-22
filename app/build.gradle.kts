@@ -11,11 +11,11 @@ val keystoreProps = Properties().apply {
 }
 
 android {
-    namespace = "fr.tele.app"
+    namespace = "io.github.sphyserx.zapette"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "fr.tele.app"
+        applicationId = "io.github.sphyserx.zapette"
         minSdk = 26
         targetSdk = 36
         versionCode = 7
