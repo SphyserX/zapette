@@ -1,5 +1,13 @@
 package io.github.sphyserx.zapette
 
+/** Tells the app whether the device has a connection. */
+fun setOnline(context: android.content.Context, online: Boolean) {
+    val cm = context.getSystemService(android.net.ConnectivityManager::class.java)!!
+    val caps = org.robolectric.shadows.ShadowNetworkCapabilities.newInstance()
+    if (online) org.robolectric.Shadows.shadowOf(caps).addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    org.robolectric.Shadows.shadowOf(cm).setNetworkCapabilities(cm.activeNetwork, caps)
+}
+
 /** Puts private fields of a Kotlin object back to null or zero, as in a new process. */
 fun resetStatics(type: Class<*>, vararg names: String) {
     for (name in names) {

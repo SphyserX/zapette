@@ -26,7 +26,7 @@ object Previews {
 
     /** Shows [url] in [view], or clears it when [url] is null or cannot be loaded. */
     fun into(view: ImageView, url: String?) {
-        if (view.tag == url && view.drawable != null) return
+        if (view.tag == url) return // shown, or on its way
         view.tag = url
         val ready = url?.let { memory.get(it) }
         view.setImageBitmap(ready)
@@ -35,9 +35,13 @@ object Previews {
         io.execute {
             val bitmap = runCatching { load(dir, url) }
                 .onFailure { Log.i("Zapette", "preview not loaded: $it") }
-                .getOrNull() ?: return@execute
-            memory.put(url, bitmap)
-            main.post { if (view.tag == url) view.setImageBitmap(bitmap) }
+                .getOrNull()
+            if (bitmap != null) memory.put(url, bitmap)
+            main.post {
+                if (view.tag != url) return@post
+                // Without its picture the view forgets the address, so the next call asks for it again.
+                if (bitmap != null) view.setImageBitmap(bitmap) else view.tag = null
+            }
         }
     }
 

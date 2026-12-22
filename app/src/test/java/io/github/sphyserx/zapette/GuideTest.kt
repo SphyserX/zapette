@@ -72,6 +72,7 @@ class GuideTest {
         val apkText = File("src/main/assets/channels.json").readText()
         val ids = ChannelParser.parse(apkText).visible.mapNotNull { it.guide } + "Nouvelle.fr"
         FakeNetwork.answer { Reply(body = guideOfNow(ids)) }
+        setOnline(context, true)
         fun load() {
             Guide.load(context) {}
             drain(Guide::class.java)
@@ -81,11 +82,27 @@ class GuideTest {
         assertEquals(1, FakeNetwork.requests.size)
         assertNull(Guide.current.at("Nouvelle.fr", System.currentTimeMillis()))
 
-        File(context.filesDir, "channels-7.json").writeText(apkText.replace("\"TF1.fr\"", "\"Nouvelle.fr\""))
+        File(context.filesDir, "channels-${context.packageManager.getPackageInfo(context.packageName, 0).code}.json").writeText(apkText.replace("\"TF1.fr\"", "\"Nouvelle.fr\""))
         resetStatics(ChannelStore::class.java, "list")
         load()
         assertEquals(2, FakeNetwork.requests.size)
         assertEquals("Nouvelle.fr", Guide.current.at("Nouvelle.fr", System.currentTimeMillis())?.title)
+    }
+
+    @Test
+    fun anAttemptWithoutConnectionDoesNotDelayTheNextOne() {
+        val context = RuntimeEnvironment.getApplication()
+        val ids = ChannelStore.embedded(context).visible.mapNotNull { it.guide }
+        FakeNetwork.answer { Reply(body = guideOfNow(ids)) }
+        setOnline(context, false)
+        Guide.load(context) {}
+        drain(Guide::class.java)
+        assertTrue(Guide.current.isEmpty)
+
+        setOnline(context, true)
+        Guide.load(context) {}
+        drain(Guide::class.java)
+        assertEquals("TF1.fr", Guide.current.at("TF1.fr", System.currentTimeMillis())?.title)
     }
 
     @Test

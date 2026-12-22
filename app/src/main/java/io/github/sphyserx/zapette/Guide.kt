@@ -140,6 +140,7 @@ object Guide {
             val covered = prefs.getStringSet(KEY_IDS, null)?.containsAll(ids) == true
             val fresh = covered && !data.isEmpty && now - file.lastModified() < AppConfig.GUIDE_REFRESH_MS && data.lastEnd() > now
             if (fresh || (ids == lastIds && now - lastTry < AppConfig.GUIDE_RETRY_MS)) return@execute
+            if (!app.isOnline()) return@execute // not an attempt: the next one need not wait
             lastTry = now
             lastIds = ids
             try {
