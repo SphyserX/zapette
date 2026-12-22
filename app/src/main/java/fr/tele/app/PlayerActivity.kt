@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
@@ -22,6 +23,8 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 
 /** Plays one channel's official live page in a WebView, or shows an account's sign-in page. */
 class PlayerActivity : Activity() {
@@ -49,6 +52,9 @@ class PlayerActivity : Activity() {
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
 
+    /** The registered [OnBackInvokedCallback]; typed loosely because the class starts at Android 13. */
+    private var backCallback: Any? = null
+
     private val web: WebView get() = screen.web
     private val pageName: String get() = account?.name ?: channel.name
     private val startUrl: String get() = account?.loginUrl ?: channel.url
@@ -65,6 +71,7 @@ class PlayerActivity : Activity() {
         screen = PlayerScreen(this, channel, account, onRetry = ::load)
         setContentView(screen)
         configureWebView()
+        listenForBack(overPage = false)
         autoFullscreen = AutoFullscreen(web, watchOnly = account != null, listener = PageListener())
         load()
     }
@@ -209,6 +216,7 @@ class PlayerActivity : Activity() {
                 customViewCallback = callback
                 screen.enterFullscreen(view)
                 setSystemBarsHidden(true)
+                listenForBack(overPage = true)
                 requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             }
 
@@ -231,7 +239,7 @@ class PlayerActivity : Activity() {
             }
             "intent" -> {
                 // "Open in the app" links: start the app only if it is installed, never the store.
-                runCatching {
+                val _ = runCatching {
                     val intent = Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME)
                     intent.addCategory(Intent.CATEGORY_BROWSABLE)
                     intent.component = null
@@ -267,31 +275,57 @@ class PlayerActivity : Activity() {
         customViewCallback?.onCustomViewHidden()
         customViewCallback = null
         setSystemBarsHidden(false)
+        listenForBack(overPage = false)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
     }
 
     // ------------------------------------------------------------- lifecycle
 
+    // ------------------------------------------------------------------ back
+
+    private fun handleBack() {
+        when {
+            // A channel opens straight into full screen, so Back returns straight to the channel list.
+            customView != null && account == null -> finish()
+            customView != null -> exitFullscreen()
+            web.canGoBack() && !screen.isShowingError -> web.goBack()
+            else -> finishAfterTransition()
+        }
+    }
+
     /**
-     * A channel opens straight into full screen, so Back returns straight to the channel list.
-     * Caught here because the page's full-screen view would otherwise use the key to leave full screen.
+     * Android 13 and later deliver Back to a callback, and the last one registered wins at equal priority.
+     * The WebView registers its own with its full-screen view, to leave full screen: [overPage] ranks above it.
+     * Without full screen the default priority lets the keyboard take Back first.
+     */
+    private fun listenForBack(overPage: Boolean) {
+        if (Build.VERSION.SDK_INT < 33) return
+        (backCallback as OnBackInvokedCallback?)?.let(onBackInvokedDispatcher::unregisterOnBackInvokedCallback)
+        val callback = OnBackInvokedCallback { handleBack() }
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(
+            if (overPage) OnBackInvokedDispatcher.PRIORITY_OVERLAY else OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+            callback,
+        )
+        backCallback = callback
+    }
+
+    /**
+     * Before Android 13 Back is a key press. It is caught here in a channel's full screen, because the page's
+     * full-screen view would otherwise use it to leave full screen.
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode == KeyEvent.KEYCODE_BACK && customView != null && account == null) {
-            if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) finish()
+            if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) handleBack()
             return true
         }
         return super.dispatchKeyEvent(event)
     }
 
-    @Deprecated("Back is handled here on every supported version")
-    override fun onBackPressed() {
-        when {
-            customView != null -> exitFullscreen()
-            web.canGoBack() && !screen.isShowingError -> web.goBack()
-            else -> super.onBackPressed()
-        }
-    }
+    @SuppressLint("GestureBackNavigation") // newer versions use the callback above
+    @Deprecated("Called before Android 13 only")
+    override fun onBackPressed() = handleBack()
+
+    // ------------------------------------------------------------- lifecycle
 
     override fun onResume() {
         super.onResume()
