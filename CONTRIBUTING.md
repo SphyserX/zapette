@@ -40,14 +40,11 @@ sh gradlew connectedDebugAndroidTest        # avec un appareil ou un émulateur
 ```
 
 Les tests JVM simulent Android : ils ne prouvent rien sur la lecture d'une chaîne. Un changement du lecteur
-(`PlayerActivity`, `AutoFullscreen`) s'essaie sur un appareil, avec au moins une chaîne de chaque site.
+(`PlayerActivity`, `AutoFullscreen`, `player.js`) s'essaie sur un appareil, avec au moins une chaîne de chaque site.
 
-GitHub relance la compilation, le lint et les tests sur chaque proposition, sauf deux tests à lancer vous-même si vous
-touchez au lecteur :
-
-- `AutoFullscreenDeviceTest`, qui a besoin d'une connexion en France ;
-- `PlayerDeviceTest.everyWebChannelOpens`, qui ouvre toutes les chaînes et fait parfois planter un émulateur sans carte
-  graphique.
+GitHub relance la compilation, le lint et les tests sur chaque proposition, sauf ceux qui ouvrent de vraies pages :
+`PlayerDeviceTest` et `AutoFullscreenDeviceTest`. Lancez-les vous-même si vous touchez au lecteur, depuis une connexion en
+France, sur un appareil ou un émulateur avec accélération graphique.
 
 ## Où se trouve quoi
 
@@ -56,7 +53,9 @@ touchez au lecteur :
 | `app/src/main/assets/channels.json` | les chaînes : adresse, couleur, guide |
 | `MainActivity`, `ChannelRow` | l'accueil |
 | `Guide`, `Previews` | les programmes et leurs images |
-| `PlayerActivity`, `AutoFullscreen` | la page d'une chaîne et le plein écran |
+| `PlayerActivity`, `PlayerScreen` | la page d'une chaîne et ce qui l'entoure |
+| `AutoFullscreen`, `assets/player.js` | le plein écran : ce que voit l'appli, ce qui se passe dans la page |
+| `Ui`, `SystemBars` | les éléments communs aux écrans |
 | `Account`, `AccountsActivity` | les comptes et leur état |
 | `Updater`, `Release` | les mises à jour |
 

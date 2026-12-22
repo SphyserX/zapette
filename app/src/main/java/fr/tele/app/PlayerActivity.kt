@@ -5,21 +5,12 @@ import android.app.Activity
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
-import android.graphics.Color
-import android.graphics.Typeface
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
-import android.util.TypedValue
-import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
@@ -31,10 +22,6 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.ProgressBar
-import android.widget.TextView
 
 /** Plays one channel's official live page in a WebView, or shows an account's sign-in page. */
 class PlayerActivity : Activity() {
@@ -55,216 +42,75 @@ class PlayerActivity : Activity() {
     }
 
     private lateinit var channel: Channel
+    private lateinit var screen: PlayerScreen
+    private lateinit var autoFullscreen: AutoFullscreen
     private var account: Account? = null
+    private var mainFrameFailed = false
+    private var customView: View? = null
+    private var customViewCallback: WebChromeClient.CustomViewCallback? = null
+
+    private val web: WebView get() = screen.web
     private val pageName: String get() = account?.name ?: channel.name
     private val startUrl: String get() = account?.loginUrl ?: channel.url
-    private lateinit var root: FrameLayout
-    private lateinit var web: WebView
-    private lateinit var topBar: LinearLayout
-    private lateinit var progress: ProgressBar
-    private lateinit var errorPanel: LinearLayout
-    private lateinit var errorText: TextView
-    private lateinit var fullscreenHolder: FrameLayout
-    private var tuning: View? = null
-    private var hintLine: TextView? = null
-    private var officialApp: View? = null
-
-    private var customView: View? = null
     internal val isFullscreen: Boolean get() = customView != null
-    private var customViewCallback: WebChromeClient.CustomViewCallback? = null
-    private var mainFrameFailed = false
-    private var autoFullscreen: AutoFullscreen? = null
+
+    /** Starts the channel by itself once the connection is back. */
+    private val retryWhenOnline = Runnable { if (screen.isShowingError) load() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val id = intent.getStringExtra(EXTRA_CHANNEL_ID)
-        account = intent.getStringExtra(EXTRA_ACCOUNT)?.let { domain -> Accounts.all.firstOrNull { it.domain == domain } }
-        val found = runCatching {
-            val list = ChannelStore.embedded(this)
-            account?.let { Accounts.channels(list, it).firstOrNull() } ?: list.visible.firstOrNull { it.id == id }
-        }.getOrNull()
-        if (found == null) {
-            finish()
-            return
-        }
-        channel = found
+        account = Accounts.all.firstOrNull { it.domain == intent.getStringExtra(EXTRA_ACCOUNT) }
+        channel = findChannel() ?: return finish()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-
-        buildViews()
-        setContentView(root)
+        screen = PlayerScreen(this, channel, account, onRetry = ::load)
+        setContentView(screen)
         configureWebView()
-        autoFullscreen = AutoFullscreen(web, ::showPage, ::saveSignIn, ::showRefused, watchOnly = account != null)
+        autoFullscreen = AutoFullscreen(web, watchOnly = account != null, listener = PageListener())
         load()
     }
 
-    // ---------------------------------------------------------------- views
-
-    private fun buildViews() {
-        root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Palette.GROUND)
-        }
-        applySystemBarPadding(content, 0)
-
-        topBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(Palette.GROUND)
-            setPadding(dp(8), dp(6), dp(8), dp(6))
-        }
-        val back = if (account == null) R.string.back_to_channels else R.string.accounts
-        val backDescription = if (account == null) R.string.back_to_channels_description else R.string.back_to_accounts_description
-        topBar.addView(textButton(getString(back), filled = false, icon = R.drawable.ic_back) {
-            finish()
-        }.apply {
-            contentDescription = getString(backDescription)
-            background = pressable(Color.TRANSPARENT, dp(12).toFloat())
-        })
-        topBar.addView(TextView(this).apply {
-            text = account?.name ?: "${channel.number}  ${channel.name}"
-            setTextColor(Palette.TEXT)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            gravity = Gravity.CENTER
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        // A shorter label on narrow screens, so the channel name stays readable.
-        val wide = resources.configuration.screenWidthDp >= 600
-        topBar.addView(textButton(getString(if (wide) R.string.official_app else R.string.official_app_short), filled = false, icon = R.drawable.ic_open) {
-            OfficialApp.open(this, channel)
-        }.apply {
-            officialApp = this
-            contentDescription = getString(R.string.official_app_description, channel.name)
-            background = pressable(Color.TRANSPARENT, dp(12).toFloat())
-            // Signing in happens in this app's own session, so the official app is no help there.
-            // The space stays reserved to keep the title centred.
-            if (account != null) visibility = View.INVISIBLE
-        })
-        content.addView(topBar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        account?.let { a ->
-            content.addView(TextView(this).apply {
-                hintLine = this
-                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-                text = getString(a.hint)
-                setTextColor(Palette.TEXT_MUTED)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-                setLineSpacing(0f, 1.15f)
-                setPadding(dp(20), 0, dp(20), dp(12))
-            }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        }
-
-        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 100
-            progressTintList = android.content.res.ColorStateList.valueOf(channel.color)
-            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Palette.GROUND)
-            setBackgroundColor(Palette.GROUND)
-        }
-        content.addView(progress, LinearLayout.LayoutParams(MATCH_PARENT, dp(3)))
-
-        val stage = FrameLayout(this)
-        web = WebView(this).apply { setBackgroundColor(Color.BLACK) }
-        stage.addView(web, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        errorPanel = buildErrorPanel()
-        stage.addView(errorPanel, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        content.addView(stage, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-
-        root.addView(content, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        if (account == null) {
-            tuning = buildTuningScreen().also { root.addView(it, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) }
-        }
-        fullscreenHolder = FrameLayout(this).apply {
-            setBackgroundColor(Color.BLACK)
-            visibility = View.GONE
-        }
-        root.addView(fullscreenHolder, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+    /** The channel to play, or for a sign-in the first channel of that account. */
+    private fun findChannel(): Channel? {
+        val list = runCatching { ChannelStore.embedded(this) }.getOrNull() ?: return null
+        val id = intent.getStringExtra(EXTRA_CHANNEL_ID)
+        return account?.let { Accounts.channels(list, it).firstOrNull() } ?: list.visible.firstOrNull { it.id == id }
     }
 
-    /** Shown like a TV changing channel, over the page, until the video fills the screen. */
-    private fun buildTuningScreen() = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER
-        setBackgroundColor(Color.BLACK)
-        isClickable = true // keeps touches off the page underneath
-        addView(TextView(context).apply {
-            text = channel.number.toString()
-            setTextColor(Palette.TEXT)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 72f)
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            includeFontPadding = false
-        }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-        addView(TextView(context).apply {
-            text = channel.name
-            setTextColor(Palette.TEXT)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(8) })
-        Guide.current.at(channel.guide, System.currentTimeMillis())?.let { programme ->
-            addView(TextView(context).apply {
-                text = programme.title
-                setTextColor(Palette.TEXT_MUTED)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-                gravity = Gravity.CENTER
-                setPadding(dp(32), 0, dp(32), 0)
-            }, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(8) })
+    // ------------------------------------------------- what the page shows
+
+    private inner class PageListener : AutoFullscreen.Listener {
+        private val site = Accounts.all.firstOrNull { it.domain == channel.drmDomain }
+
+        override fun onNeedsViewer() = screen.showPage()
+
+        override fun onRefused() {
+            web.onPause()
+            screen.showError(getString(R.string.error_refused, channel.name))
         }
-        addView(ProgressBar(context).apply {
-            indeterminateTintList = android.content.res.ColorStateList.valueOf(Palette.TEXT_MUTED)
-        }, LinearLayout.LayoutParams(dp(32), dp(32)).apply { topMargin = dp(32) })
+
+        override fun onSignedIn(signedIn: Boolean) {
+            val site = site ?: return
+            // A sign-in page shows its form before signing in, and some channels play signed out.
+            val proves = if (account != null) signedIn else !signedIn || channel.id !in site.openChannels
+            if (proves) saveSignIn(site, signedIn)
+        }
+
+        /** A viewer already known as signed in stays so. */
+        override fun onCookieNotice() {
+            val site = site ?: return
+            if (AccountStatus.get(this@PlayerActivity, site) == null) saveSignIn(site, false)
+        }
     }
 
-    private fun showRefused() {
-        web.onPause()
-        showError(getString(R.string.error_refused, channel.name))
-    }
-
-    private fun saveSignIn(signedIn: Boolean) {
-        val site = Accounts.all.firstOrNull { it.domain == channel.drmDomain } ?: return
-        // A sign-in page shows its form before signing in: it only ever confirms.
-        if (if (account == null) signedIn && channel.id in site.openChannels else !signedIn) return
+    private fun saveSignIn(site: Account, signedIn: Boolean) {
         AccountStatus.set(this, site, signedIn)
-        if (account != null && signedIn) hintLine?.apply {
-            text = getString(R.string.account_done)
-            setTextColor(Palette.POSITIVE)
-        }
+        if (signedIn) screen.showSignedIn()
     }
 
-    /** Uncovers the page: it needs the viewer, or the video is already full screen. */
-    private fun showPage() {
-        tuning?.let { root.removeView(it) }
-        tuning = null
-    }
-
-    private fun buildErrorPanel(): LinearLayout = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        gravity = Gravity.CENTER
-        setBackgroundColor(Palette.GROUND)
-        setPadding(dp(32), dp(32), dp(32), dp(32))
-        visibility = View.GONE
-        isClickable = true // keeps touches off the page underneath
-
-        errorText = TextView(this@PlayerActivity).apply {
-            setTextColor(Palette.TEXT)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
-            gravity = Gravity.CENTER
-            setLineSpacing(0f, 1.25f)
-        }
-        addView(errorText, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { bottomMargin = dp(24) })
-        addView(textButton(getString(R.string.retry), filled = true) { load() },
-            LinearLayout.LayoutParams(dp(280), WRAP_CONTENT).apply { bottomMargin = dp(12) })
-        addView(textButton(getString(R.string.open_official_app), filled = false) {
-            OfficialApp.open(this@PlayerActivity, channel)
-        }, LinearLayout.LayoutParams(dp(280), WRAP_CONTENT))
-    }
-
-    private fun showError(message: String) {
-        showPage()
-        officialApp?.visibility = View.INVISIBLE // the panel has the same button, in full
-        errorText.text = message
-        errorPanel.setVisible(true)
-        progress.visibility = View.INVISIBLE
+    /** Saves the session at once, so that it survives even if the app is killed. */
+    private fun saveSession() {
+        CookieManager.getInstance().flush()
+        account?.let { if (AccountStatus.hasSessionCookie(it)) saveSignIn(it, true) }
     }
 
     // -------------------------------------------------------------- web view
@@ -294,20 +140,17 @@ class PlayerActivity : Activity() {
                 handleNavigation(request.url)
 
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
-                progress.visibility = View.VISIBLE
+                screen.showProgress(0)
             }
 
             override fun onPageFinished(view: WebView, url: String?) {
-                progress.visibility = View.INVISIBLE
-                if (!mainFrameFailed) errorPanel.setVisible(false)
-                CookieManager.getInstance().flush()
+                screen.showProgress(null)
+                if (!mainFrameFailed) screen.hideError()
+                saveSession()
             }
 
-            /** Also runs when a page signs in without reloading: the session is saved at once. */
-            override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
-                CookieManager.getInstance().flush()
-                account?.let { if (AccountStatus.hasSessionCookie(it)) saveSignIn(true) }
-            }
+            /** Also runs when a page signs in without reloading. */
+            override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) = saveSession()
 
             /** The page's process was killed or crashed: start over instead of letting Android close the app. */
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -326,7 +169,7 @@ class PlayerActivity : Activity() {
                 if (!request.isForMainFrame) return
                 Log.w(TAG, "main frame error ${error.errorCode} ${error.description} on ${request.url.host}")
                 mainFrameFailed = true
-                showError(if (isOnline()) getString(R.string.error_load, pageName) else getString(R.string.error_offline))
+                screen.showError(if (isOnline()) getString(R.string.error_load, pageName) else getString(R.string.error_offline))
             }
 
             override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
@@ -334,14 +177,14 @@ class PlayerActivity : Activity() {
                 Log.w(TAG, "main frame HTTP ${response.statusCode} on ${request.url.host}")
                 if (response.statusCode >= 500) {
                     mainFrameFailed = true
-                    showError(getString(R.string.error_load, pageName))
+                    screen.showError(getString(R.string.error_load, pageName))
                 }
             }
         }
 
         web.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView, newProgress: Int) {
-                progress.progress = newProgress
+                if (newProgress < 100) screen.showProgress(newProgress)
             }
 
             override fun onPermissionRequest(request: PermissionRequest) {
@@ -361,19 +204,15 @@ class PlayerActivity : Activity() {
                     callback.onCustomViewHidden()
                     return
                 }
-                autoFullscreen?.finished()
-                showPage()
+                autoFullscreen.finish()
                 customView = view
                 customViewCallback = callback
-                fullscreenHolder.addView(view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-                fullscreenHolder.setVisible(true)
+                screen.enterFullscreen(view)
                 setSystemBarsHidden(true)
                 requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             }
 
-            override fun onHideCustomView() {
-                exitFullscreen()
-            }
+            override fun onHideCustomView() = exitFullscreen()
 
             /** A transparent poster instead of the grey placeholder before the video starts. */
             override fun getDefaultVideoPoster(): Bitmap =
@@ -405,18 +244,14 @@ class PlayerActivity : Activity() {
         }
     }
 
-    /** Starts the channel by itself once the connection is back. */
-    private val retryWhenOnline = Runnable { if (errorPanel.isShown) load() }
-
     private fun load() {
         mainFrameFailed = false
-        errorPanel.setVisible(false)
-        if (account == null) officialApp?.visibility = View.VISIBLE
+        screen.hideError()
         if (!isOnline()) {
             mainFrameFailed = true
-            showError(getString(R.string.error_offline))
-            root.removeCallbacks(retryWhenOnline)
-            root.postDelayed(retryWhenOnline, ONLINE_CHECK_MS)
+            screen.showError(getString(R.string.error_offline))
+            screen.removeCallbacks(retryWhenOnline)
+            screen.postDelayed(retryWhenOnline, ONLINE_CHECK_MS)
             return
         }
         web.onResume()
@@ -427,35 +262,12 @@ class PlayerActivity : Activity() {
 
     private fun exitFullscreen() {
         val view = customView ?: return
-        fullscreenHolder.removeView(view)
-        fullscreenHolder.setVisible(false)
+        screen.exitFullscreen(view)
         customView = null
         customViewCallback?.onCustomViewHidden()
         customViewCallback = null
         setSystemBarsHidden(false)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-    }
-
-    private fun setSystemBarsHidden(on: Boolean) {
-        if (Build.VERSION.SDK_INT >= 30) {
-            val controller = window.insetsController ?: return
-            if (on) {
-                controller.hide(WindowInsets.Type.systemBars())
-                controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            } else {
-                controller.show(WindowInsets.Type.systemBars())
-            }
-        } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = if (on) {
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN or
-                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-            } else {
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-            }
-        }
     }
 
     // ------------------------------------------------------------- lifecycle
@@ -476,20 +288,21 @@ class PlayerActivity : Activity() {
     override fun onBackPressed() {
         when {
             customView != null -> exitFullscreen()
-            web.canGoBack() && !errorPanel.isShown -> web.goBack()
+            web.canGoBack() && !screen.isShowingError -> web.goBack()
             else -> super.onBackPressed()
         }
     }
 
     override fun onResume() {
         super.onResume()
-        if (::web.isInitialized) web.onResume()
-        autoFullscreen?.start()
+        if (!::screen.isInitialized) return
+        web.onResume()
+        autoFullscreen.start()
     }
 
     override fun onPause() {
-        autoFullscreen?.stop()
-        if (::web.isInitialized) {
+        if (::screen.isInitialized) {
+            autoFullscreen.stop()
             web.evaluateJavascript(PAUSE_MEDIA_JS, null)
             web.onPause()
             CookieManager.getInstance().flush() // keeps the sign-in after the app is closed
@@ -498,9 +311,9 @@ class PlayerActivity : Activity() {
     }
 
     override fun onDestroy() {
-        if (::root.isInitialized) root.removeCallbacks(retryWhenOnline)
-        if (::web.isInitialized) {
-            (web.parent as? FrameLayout)?.removeView(web)
+        if (::screen.isInitialized) {
+            screen.removeCallbacks(retryWhenOnline)
+            screen.removePage()
             web.stopLoading()
             web.destroy()
         }

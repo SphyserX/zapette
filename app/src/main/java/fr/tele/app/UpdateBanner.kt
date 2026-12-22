@@ -1,8 +1,6 @@
 package fr.tele.app
 
 import android.content.Context
-import android.graphics.Typeface
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -11,17 +9,13 @@ import android.widget.TextView
 
 /** Quiet strip under the header announcing a newer version, with one button to install it. */
 class UpdateBanner(context: Context) : LinearLayout(context) {
-    private val label = TextView(context).apply {
-        setTextColor(Palette.TEXT)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-    }
+    private val label = context.label("", 17f)
     private var button: TextView? = null
 
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        background = rounded(Palette.SURFACE, context.dp(14).toFloat(), context.dp(1), Palette.OUTLINE)
+        background = context.noticeBox()
         setPadding(context.dp(18), context.dp(10), context.dp(10), context.dp(10))
         visibility = View.GONE
         addView(label, LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = context.dp(12) })

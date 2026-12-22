@@ -25,8 +25,8 @@ class ChannelRow(context: Context, val channel: Channel, onOpen: () -> Unit) : L
     private val picture = FaceCropImageView(context).apply {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
-    private val title = text(16f, Palette.TEXT_MUTED).apply { maxLines = 2 }
-    private val until = text(14f, Palette.TEXT_MUTED).apply { fontFeatureSettings = "tnum" }
+    private val title = text("", 16f, Palette.TEXT_MUTED, lines = 2)
+    private val until = text("", 14f, Palette.TEXT_MUTED).apply { fontFeatureSettings = "tnum" }
     private val progress = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
         max = 1000
         progressDrawable = context.getDrawable(R.drawable.progress_programme)
@@ -52,15 +52,11 @@ class ChannelRow(context: Context, val channel: Channel, onOpen: () -> Unit) : L
             orientation = VERTICAL
             addView(LinearLayout(context).apply {
                 gravity = Gravity.CENTER_VERTICAL
-                addView(text(18f, Palette.TEXT).apply {
-                    text = channel.name
-                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                    maxLines = 1
-                }, LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-                if (channel.mode == ChannelMode.EXTERNAL) addView(text(14f, Palette.TEXT_MUTED).apply {
-                    text = context.getString(R.string.official_app)
-                    maxLines = 1
-                }, LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = context.dp(10) })
+                addView(text(channel.name, 18f, Palette.TEXT).apply { typeface = MEDIUM })
+                if (channel.mode == ChannelMode.EXTERNAL) {
+                    addView(text(context.getString(R.string.official_app), 14f, Palette.TEXT_MUTED),
+                        LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginStart = context.dp(10) })
+                }
             })
             addView(title, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(timing, LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = context.dp(4) })
@@ -113,12 +109,11 @@ class ChannelRow(context: Context, val channel: Channel, onOpen: () -> Unit) : L
         }
     }
 
-    private fun text(size: Float, color: Int) = TextView(context).apply {
-        setTextColor(color)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
-        ellipsize = android.text.TextUtils.TruncateAt.END
-        setLineSpacing(0f, 1.05f)
-    }
+    private fun text(text: String, size: Float, color: Int, lines: Int = 1) =
+        context.label(text, size, color, lineSpacing = 1.05f).apply {
+            maxLines = lines
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
 
     private companion object {
         val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")

@@ -15,6 +15,10 @@ chaîne, elle s'ouvre en plein écran.
 
 *Captures avec des programmes d'exemple. Dans l'appli, chaque ligne montre aussi l'image de l'émission.*
 
+> **L'appli peut casser à tout moment.** Elle dépend des sites des chaînes : si l'un d'eux change sa page, sa connexion ou
+> son lecteur, la chaîne peut ne plus s'ouvrir, perdre le son ou rester hors du plein écran. Dans ce cas,
+> [ouvrez une issue](https://github.com/SphyserX/zapette/issues/new?template=chaine.yml) en indiquant la chaîne.
+
 ## Installer
 
 Il faut Android 8 ou plus, sur téléphone ou tablette.
@@ -53,8 +57,8 @@ NOVO19 s'ouvre dans son site ou son appli. CStar et L'Équipe ne sont pas encore
 
 - **« Un bloqueur de publicité empêche la lecture » (TF1+)** : le réseau filtre les pubs, par un DNS privé, Pi-hole ou
   AdGuard. Excluez l'appareil du filtrage.
-- **« … ne veut pas se lire ici »** : le site refuse la lecture dans l'appli. C'est arrivé avec M6+ sur un émulateur.
-  Le bouton ouvre l'appli officielle.
+- **« … ne veut pas se lire ici »** : le site refuse la lecture dans l'appli. C'est arrivé avec M6+ sur une ancienne version
+  d'Android System WebView : mettez ce composant à jour dans le Play Store. Sinon, le bouton ouvre l'appli officielle.
 - **France 4 demande parfois un compte** : le site ne laisse libres que certains programmes.
 - **Refuser les cookies** bloque TF1+ et M6+, qui demandent alors de payer.
 

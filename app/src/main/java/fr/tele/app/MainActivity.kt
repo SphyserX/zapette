@@ -2,7 +2,6 @@ package fr.tele.app
 
 import android.app.Activity
 import android.content.Intent
-import android.graphics.Typeface
 import android.os.Bundle
 import android.util.TypedValue
 import android.os.Handler
@@ -11,7 +10,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextClock
@@ -37,11 +35,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val channels = try {
-            ChannelStore.embedded(this).visible
-        } catch (e: InvalidChannelsException) {
-            emptyList()
-        }
+        val channels = runCatching { ChannelStore.embedded(this).visible }.getOrDefault(emptyList())
         setContentView(buildContent(channels))
         Updater.check(this) { release -> showUpdate(release) }
     }
@@ -95,11 +89,8 @@ class MainActivity : Activity() {
         column.addView(header(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
             bottomMargin = dp(12)
         })
-        offline = TextView(this).apply {
-            text = getString(R.string.offline_home)
-            setTextColor(Palette.TEXT)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-            background = rounded(Palette.SURFACE, dp(14).toFloat(), dp(1), Palette.OUTLINE)
+        offline = label(getString(R.string.offline_home), 17f).apply {
+            background = noticeBox()
             setPadding(dp(18), dp(14), dp(18), dp(14))
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
             visibility = View.GONE
@@ -111,23 +102,12 @@ class MainActivity : Activity() {
         })
 
         if (channels.isEmpty()) {
-            column.addView(TextView(this).apply {
-                text = getString(R.string.channels_error)
-                setTextColor(Palette.TEXT_MUTED)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-            })
+            column.addView(label(getString(R.string.channels_error), 18f, Palette.TEXT_MUTED))
         } else {
             column.addView(guide(channels, widthDp))
         }
 
-        return ScrollView(this).apply {
-            setBackgroundColor(Palette.GROUND)
-            isFillViewport = true
-            clipToPadding = false
-            scrollBarStyle = android.view.View.SCROLLBARS_OUTSIDE_OVERLAY
-            addView(column, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            applySystemBarPadding(this, margin)
-        }
+        return scrollingScreen(column, margin)
     }
 
     /** The time, as on a TV guide, and the accounts. */
@@ -140,7 +120,7 @@ class MainActivity : Activity() {
             format12Hour = "HH:mm"
             setTextColor(Palette.TEXT)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 30f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            typeface = MEDIUM
             fontFeatureSettings = "tnum"
         }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         addView(textButton(getString(R.string.accounts), filled = false) {

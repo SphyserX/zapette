@@ -15,7 +15,7 @@ data class Account(
     val hint: Int,
     /** Channels that sometimes play signed out: a video there does not prove a sign-in. */
     val openChannels: Set<String> = emptySet(),
-    /** Name of the cookie the site sets on sign-in, when known. Only its presence is looked at. */
+    /** Part of the name of the cookie the site sets on sign-in, when known. Only its presence is looked at. */
     val sessionCookie: String? = null,
 )
 
@@ -23,7 +23,7 @@ object Accounts {
     val all = listOf(
         Account("tf1.fr", "TF1+", "https://www.tf1.fr/compte/connexion", R.string.account_hint_direct),
         Account("france.tv", "france.tv", "https://www.france.tv/connexion/", R.string.account_hint_stay, setOf("france4"), "better-auth.session_token"),
-        Account("m6.fr", "M6+", null, R.string.account_hint_from_channel),
+        Account("m6.fr", "M6+", null, R.string.account_hint_from_channel, sessionCookie = "glt_"),
         Account("rmcplus.fr", "RMC+", null, R.string.account_hint_from_channel),
     )
 
@@ -33,28 +33,41 @@ object Accounts {
 }
 
 /**
- * What the pages last showed for each account: a playing channel means signed in, a sign-in button
- * or a cookie notice means signed out. Nothing is read from the account itself.
+ * Whether each account is signed in. When the site's sign-in cookie is known, its presence answers.
+ * Otherwise it is what the pages last showed: a playing channel means signed in, a sign-in button that
+ * stays or a first cookie notice means signed out. No cookie value is ever used.
  */
 object AccountStatus {
     private const val PREFS = "accounts"
+    private const val EXPIRED = ".expired"
 
     /** True signed in, false signed out, null when no page has told yet. */
     fun get(context: Context, account: Account): Boolean? {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val seen = if (prefs.contains(account.domain)) prefs.getBoolean(account.domain, false) else null
-        if (account.sessionCookie != null) return hasSessionCookie(account) && seen != false
-        if (seen != null) return seen
+        if (account.sessionCookie != null) {
+            return hasSessionCookie(account) && !prefs.getBoolean(account.domain + EXPIRED, false)
+        }
+        if (prefs.contains(account.domain)) return prefs.getBoolean(account.domain, false)
         // A site that never left a cookie was never opened, let alone signed in to.
         return if (cookies(account) == null) false else null
     }
 
-    fun hasSessionCookie(account: Account): Boolean =
-        account.sessionCookie != null && cookies(account)?.contains("${account.sessionCookie}=") == true
+    /** Records what a page showed. A sign-in button beside a sign-in cookie means the session has expired. */
+    fun set(context: Context, account: Account, signedIn: Boolean) {
+        val edit = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        if (account.sessionCookie == null) {
+            edit.putBoolean(account.domain, signedIn)
+        } else {
+            edit.putBoolean(account.domain + EXPIRED, !signedIn && hasSessionCookie(account))
+        }
+        edit.apply()
+    }
+
+    fun hasSessionCookie(account: Account): Boolean {
+        val name = account.sessionCookie ?: return false
+        return cookies(account).orEmpty().split(';').any { it.substringBefore('=').contains(name) }
+    }
 
     private fun cookies(account: Account): String? =
         CookieManager.getInstance().getCookie("https://www.${account.domain}/")
-
-    fun set(context: Context, account: Account, signedIn: Boolean) =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(account.domain, signedIn).apply()
 }

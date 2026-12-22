@@ -19,7 +19,4 @@ object OfficialApp {
             Toast.makeText(context, R.string.open_failed, Toast.LENGTH_LONG).show()
         }
     }
-
-    fun isInstalled(context: Context, channel: Channel): Boolean =
-        channel.packageName?.let { context.packageManager.getLaunchIntentForPackage(it) != null } ?: false
 }

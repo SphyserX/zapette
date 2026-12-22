@@ -1,0 +1,225 @@
+/*
+ * Runs in a channel's page. Finds the page's own player, tells the app what the page is showing, and
+ * prepares full screen. Called about once a second by AutoFullscreen until full screen is reached.
+ *
+ * Returns the name of a PageState:
+ *   PLAYER      the player is there and nothing covers it: the app may send its tap
+ *   START       the page waits on its own start button (M6+), shown to signed-in viewers only
+ *   PROFILE     TF1+ asks who is watching, right after signing in
+ *   AD_BLOCKER  TF1+ will not play because the network filters ads
+ *   REFUSED     M6+ will not play in this version of the browser
+ *   LOGIN       a sign-in button is visible
+ *   COOKIES     a cookie notice is visible
+ *   FULL        already in full screen
+ *   WAITING     nothing yet
+ *
+ * With watchOnly, it only reports and never touches the page.
+ */
+(function (watchOnly) {
+  const MAX_STARTS = 3;
+  const EMBEDDED_PLAYERS = /^https:\/\/(([a-z0-9-]+\.)*dailymotion\.com|([a-z0-9-]+-)?player\.[a-z0-9.-]+)\//;
+  const COOKIES = /^(tout accepter|accepter|j['’]accepte)( →)?$/i;
+  const LOGIN = /^(se connecter|s['’]inscrire|créer un compte)$/i;
+  const START = /^lire la vidéo$/i;
+
+  // ---- Reading the page
+
+  /** Every element, inside shadow roots too. */
+  function allElements(root = document, found = []) {
+    for (const element of root.querySelectorAll('*')) {
+      found.push(element);
+      if (element.shadowRoot) allElements(element.shadowRoot, found);
+    }
+    return found;
+  }
+
+  function parentOf(element) {
+    return element.parentElement || element.getRootNode().host || null;
+  }
+
+  function isInside(element, container) {
+    for (let e = element; e; e = parentOf(e)) if (e === container) return true;
+    return false;
+  }
+
+  function isVisible(element) {
+    return element.getClientRects().length > 0;
+  }
+
+  function area(element) {
+    const { width, height } = element.getBoundingClientRect();
+    return width * height;
+  }
+
+  function isLarge(element) {
+    const { width, height } = element.getBoundingClientRect();
+    return height > 100 && (width >= innerWidth * 0.6 || height >= innerHeight * 0.6);
+  }
+
+  function isPlaying(video) {
+    return !video.paused && video.readyState > 2 && video.currentTime > 0;
+  }
+
+  // ---- What the page is asking for
+
+  function pageMessage() {
+    if (/(^|\.)tf1\.fr$/.test(location.hostname) && location.pathname.startsWith('/profils')) return 'PROFILE';
+    const text = document.body ? document.body.innerText : '';
+    if (/navigateur internet n['’]est pas compatible/i.test(text)) return 'REFUSED';
+    if (/bloqueur de publicit/i.test(text)) return 'AD_BLOCKER';
+    return null;
+  }
+
+  /** A cookie notice comes first: it covers the sign-in button. */
+  function visibleRequest(elements) {
+    const labels = elements
+      .filter(e => /^(BUTTON|A|SPAN|DIV)$/.test(e.tagName) && e.childElementCount < 3 && isVisible(e))
+      .map(e => e.textContent.trim());
+    if (labels.some(label => COOKIES.test(label))) return 'COOKIES';
+    if (labels.some(label => LOGIN.test(label))) return 'LOGIN';
+    return 'WAITING';
+  }
+
+  function startButton(elements) {
+    return elements.find(e =>
+      (e.tagName === 'BUTTON' || e.getAttribute('role') === 'button') &&
+      START.test((e.innerText || e.getAttribute('aria-label') || '').trim()) && isVisible(e));
+  }
+
+  // ---- The player
+
+  /**
+   * The largest video that plays, or a known embedded player, whose inside cannot be read. Once the start
+   * button was pressed a paused video counts too: an ad can play in a frame of its own meanwhile.
+   */
+  function findMedia(elements) {
+    const large = elements.filter(isLarge).sort((a, b) => area(b) - area(a));
+    return large.find(e => e.tagName === 'VIDEO' ? isPlaying(e) : e.tagName === 'IFRAME' && EMBEDDED_PLAYERS.test(e.src)) ||
+      (window.teleStarts && large.find(e => e.tagName === 'VIDEO'));
+  }
+
+  /**
+   * The outermost element that still has the size of its video, so that the controls come along.
+   * An embedded player fills the screen by itself; its wrapper would crop it.
+   */
+  function playerAround(media) {
+    if (media.tagName !== 'VIDEO') return media;
+    const size = media.getBoundingClientRect();
+    let player = media;
+    let element = parentOf(media);
+    for (let level = 0; element && element !== document.body && level < 12; level++, element = parentOf(element)) {
+      const { width, height } = element.getBoundingClientRect();
+      const sameSize = Math.abs(width - size.width) <= size.width * 0.05 &&
+        Math.abs(height - size.height) <= size.height * 0.1;
+      if (sameSize) player = element;
+    }
+    return player;
+  }
+
+  function isCovered(media, player) {
+    const { left, top, width, height } = media.getBoundingClientRect();
+    const front = document.elementFromPoint(left + width / 2, top + height / 2);
+    return !front || !(isInside(front, player) || isInside(player, front));
+  }
+
+  // ---- Full screen
+
+  /**
+   * Covers the page with a transparent layer that catches the app's tap, so nothing underneath receives
+   * it. A page may only ask for full screen while handling a touch.
+   */
+  function awaitTap(media, player) {
+    const layer = document.createElement('div');
+    layer.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:2147483647;background:transparent';
+    layer.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      layer.remove();
+      enterFullScreen(media, player);
+    }, true);
+    document.documentElement.appendChild(layer);
+    setTimeout(() => layer.remove(), 700);
+  }
+
+  function enterFullScreen(media, player) {
+    // Some sites start muted because no one touched the page; the viewer chose this channel.
+    if (media.tagName === 'VIDEO') {
+      media.muted = false;
+      setTimeout(() => fitScreen(media, player), 700);
+    } else {
+      unmuteDailymotion(6);
+    }
+    player.requestFullscreen().catch(() => {});
+  }
+
+  /**
+   * Dailymotion's own page API gives the sound and the whole picture. It stops as soon as the sound is
+   * on, so a later choice by the viewer is kept.
+   */
+  function unmuteDailymotion(tries) {
+    if (!tries || !window.dailymotion || !window.dailymotion.getPlayer) return;
+    window.dailymotion.getPlayer()
+      .then(player => player.getState().then(state => {
+        player.setScaleMode('fit');
+        if (!state.playerIsMuted) return;
+        player.setMute(false);
+        player.setVolume(1);
+        setTimeout(() => unmuteDailymotion(tries - 1), 1000);
+      }))
+      .catch(() => {});
+  }
+
+  /**
+   * Some players keep their 16:9 shape in full screen and overflow a longer phone screen, which cuts the
+   * picture. Brings what sticks out back to the screen's height, until full screen ends.
+   */
+  function fitScreen(media, player) {
+    const sticksOut = e => e.getBoundingClientRect().height > innerHeight + 2;
+    if (!document.fullscreenElement || !sticksOut(media)) return;
+
+    const styles = {
+      'height': '100vh', 'max-height': '100vh', 'min-height': '0',
+      'padding-top': '0', 'padding-bottom': '0', 'aspect-ratio': 'auto',
+    };
+    const before = [];
+    for (let e = media; e && e !== player; e = parentOf(e)) {
+      if (!sticksOut(e)) continue;
+      before.push([e, e.getAttribute('style')]);
+      for (const [name, value] of Object.entries(styles)) e.style.setProperty(name, value, 'important');
+    }
+    media.style.setProperty('object-fit', 'contain', 'important');
+
+    document.addEventListener('fullscreenchange', function restore() {
+      if (document.fullscreenElement) return;
+      document.removeEventListener('fullscreenchange', restore);
+      for (const [e, style] of before) {
+        if (style === null) e.removeAttribute('style'); else e.setAttribute('style', style);
+      }
+    });
+  }
+
+  // ---- One look at the page
+
+  if (document.fullscreenElement) return 'FULL';
+  const message = pageMessage();
+  if (message) return message;
+
+  const elements = allElements();
+  const start = startButton(elements);
+  if (start) {
+    // Choosing the channel was already choosing to watch it.
+    window.teleStarts = window.teleStarts || 0;
+    if (!watchOnly && window.teleStarts < MAX_STARTS) {
+      window.teleStarts++;
+      start.click();
+    }
+    return 'START';
+  }
+
+  const media = findMedia(elements);
+  if (!media) return visibleRequest(elements);
+  const player = playerAround(media);
+  if (isCovered(media, player)) return visibleRequest(elements);
+  if (!watchOnly) awaitTap(media, player);
+  return 'PLAYER';
+})
