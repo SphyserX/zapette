@@ -67,6 +67,8 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
+          # « guest » : avec le rendu logiciel par défaut, l'émulateur s'arrête sur les pages vidéo.
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim
           script: sh gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=fr.tele.app.AutoFullscreenDeviceTest,fr.tele.app.PlayerDeviceTest#everyWebChannelOpens
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
