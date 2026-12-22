@@ -63,7 +63,9 @@ France, sur un appareil ou un émulateur avec accélération graphique.
 | Fichier | Rôle |
 |---|---|
 | `app/src/main/assets/channels.json` | les chaînes : adresse, couleur, guide |
-| `MainActivity`, `ChannelRow` | l'accueil |
+| `ChannelStore`, `Channel` | la lecture de cette liste, dans l'appli puis sur la branche `main` |
+| `AppConfig` | les adresses et les délais |
+| `MainActivity`, `ChannelRow`, `LastChannel` | l'accueil et la dernière chaîne regardée |
 | `Guide`, `Previews` | les programmes et leurs images |
 | `PlayerActivity`, `PlayerScreen` | la page d'une chaîne et ce qui l'entoure |
 | `AutoFullscreen`, `assets/player.js` | le plein écran : ce que voit l'appli, ce qui se passe dans la page |

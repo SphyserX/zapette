@@ -30,10 +30,14 @@ Il faut Android 8 ou plus, sur téléphone ou tablette.
 
 L'appli signale ensuite elle-même les nouvelles versions.
 
+**Vous avez déjà « Télé » (1.0.1 ou avant) ?** L'appli a changé de nom et ne peut pas se mettre à jour toute seule cette
+fois-ci. Désinstallez « Télé », installez Zapette, puis reconnectez-vous à chaque site.
+
 ## Ce qu'elle fait
 
 - **Le programme en cours** sur chaque chaîne, avec son image et son heure de fin.
 - **Le plein écran automatique** dès que la vidéo démarre. Retour ramène à la liste.
+- **« Reprendre »**, en haut de l'accueil, pour revenir à la dernière chaîne regardée.
 - **Une seule connexion par site**, avec l'état « Connecté » ou « Non connecté ».
 - **Des mises à jour en un bouton**, vérifiées avant l'installation.
 
@@ -86,6 +90,10 @@ Tout est dans [`channels.json`](app/src/main/assets/channels.json) :
 
 Un fichier invalide est refusé en entier.
 
+Les applis installées relisent ce fichier sur la branche `main`, au plus toutes les 6 heures : un changement fusionné arrive
+chez tout le monde sans nouvelle version, essayez-le donc avant. Augmentez `version` à chaque changement. Une liste dont la
+`version` est plus petite que celle de l'appli est ignorée.
+
 ### Publier une version
 
 Réservé au détenteur de la clé de signature (`keystore.properties` et `keystore/`, jamais dans git). Augmentez
@@ -100,7 +108,8 @@ directement, sans copie dans ce dépôt. S'il est indisponible, l'accueil affich
 
 Vous éditez une chaîne, un site ou un contenu cité ici, et sa présence vous pose problème ?
 [Ouvrez une issue](https://github.com/SphyserX/zapette/issues/new?template=ayant-droit.yml) en indiquant la chaîne ou le
-contenu concerné. Sur demande de son éditeur, une chaîne est retirée du projet et de la version suivante de l'appli.
+contenu concerné. Sur demande de son éditeur, une chaîne est retirée de la liste, que les applis installées
+relisent dans la journée, et de la version suivante.
 
 ## Gratuite, sans pub
 

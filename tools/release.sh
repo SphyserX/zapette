@@ -24,5 +24,5 @@ BUILD_TOOLS="$(ls -d "$HOME"/build/android-toolchain/sdk/build-tools/*/ | sort -
 "${BUILD_TOOLS}apksigner" verify "$APK"
 
 gh release create "$TAG" "$APK" --repo "$REPO" --title "Zapette $VERSION" \
-  --notes "Installer ou mettre à jour : télécharger zapette-$VERSION.apk sur l'appareil et l'ouvrir. Les appareils déjà équipés proposent la mise à jour au démarrage."
+  --notes "Installer ou mettre à jour : télécharger zapette-$VERSION.apk sur l'appareil et l'ouvrir. Zapette propose ensuite elle-même les nouvelles versions. Si « Télé » (1.0.1 ou avant) est installée : la désinstaller d'abord, puis se reconnecter à chaque site dans Zapette."
 gh release view "$TAG" --repo "$REPO" --json tagName,assets --jq '.tagName, (.assets[] | .name + " " + (.size|tostring))'
