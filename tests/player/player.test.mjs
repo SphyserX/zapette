@@ -263,6 +263,8 @@ stateTest('POSTER', 'in full screen, a player that was refused its start waits f
   await look(page);
   await sleep(50);
   assert.equal(await look(page), 'POSTER');
+  await sleep(13_000);
+  assert.deepEqual(await page.evaluate(() => window.loaded), [], 'loading again would undo the touch');
   // The touch starts it, without sound.
   await page.evaluate(() => Object.assign(window.state,
     { playerIsStartScreen: false, playerIsPlaybackAllowed: true, adIsPlaying: true, playerIsMuted: true }));

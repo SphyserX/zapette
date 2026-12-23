@@ -70,6 +70,7 @@ class AutoFullscreen(
     private var fullscreen: View? = null
     private var looksInFull = 0
     private var posters = 0
+    private var viewerActs = false
 
     fun start() {
         if (done || active) return
@@ -79,12 +80,18 @@ class AutoFullscreen(
 
     fun stop() {
         active = false
+        posters = 0
         web.removeCallbacks(look)
     }
 
     /** Full screen was reached, by this class or by the viewer, and [player] fills the screen. */
     fun watchFullScreen(player: View) {
         fullscreen = player
+    }
+
+    /** The viewer is taking care of the player. */
+    fun viewerTouched() {
+        if (fullscreen != null) viewerActs = true
     }
 
     /** Never touches the page again. */
@@ -128,8 +135,26 @@ class AutoFullscreen(
 
     private fun handleFullScreen(player: View, state: PageState) {
         posters = if (state == PageState.POSTER) posters + 1 else 0
-        if (posters == STEADY_POSTERS || posters == STEADY_POSTERS * 3) tap(player)
+        if (posters == STEADY_POSTERS || posters == STEADY_POSTERS * 3) lookCloser(player)
         if (++looksInFull == MAX_LOOKS_IN_FULL) finish()
+    }
+
+    /**
+     * An answer describes the look before it, almost a second ago, and an ad may have started since: a touch
+     * would open it. So the page is asked twice more in a row, and the touch only follows a poster that is
+     * still there, on a screen that the viewer has not touched.
+     */
+    private fun lookCloser(player: View) {
+        web.evaluateJavascript("$script($watchOnly)", null)
+        web.postDelayed({
+            if (active && fullscreen === player) web.evaluateJavascript("$script($watchOnly)") { answer ->
+                val still = PageState.from(answer) == PageState.POSTER
+                if (active && fullscreen === player && still && !viewerActs) {
+                    looksInFull = 0 // time to see it start, and to bring its sound back
+                    tap(player)
+                }
+            }
+        }, CLOSER_LOOK_MS)
     }
 
     private fun reportAccount(state: PageState) {
@@ -162,6 +187,7 @@ class AutoFullscreen(
         const val STEADY_LOGINS = 4
         const val MAX_TAPS = 4
         const val STEADY_POSTERS = 2
+        const val CLOSER_LOOK_MS = 150L
         const val MAX_LOOKS_IN_FULL = 20 // about 18 seconds
     }
 }

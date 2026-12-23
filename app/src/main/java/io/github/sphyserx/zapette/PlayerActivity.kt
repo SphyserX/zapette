@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.webkit.CookieManager
@@ -284,6 +285,12 @@ class PlayerActivity : Activity() {
         setSystemBarsHidden(false)
         listenForBack(overPage = false)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
+
+    /** Touches of the viewer only: the app sends its own straight to the page. */
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (::autoFullscreen.isInitialized) autoFullscreen.viewerTouched()
+        return super.dispatchTouchEvent(event)
     }
 
     // ------------------------------------------------------------------ back

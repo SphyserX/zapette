@@ -173,7 +173,7 @@
   function fullScreenState() {
     dailymotionState().then(found => {
       window.zapettePoster = !!found && showsPoster(found.state);
-      if (window.zapettePoster) window.zapetteWaited = true;
+      if (window.zapettePoster) window.zapetteWaited = window.zapetteHadPoster = true;
       if (!window.zapetteWaited || !found || !hasStarted(found.state)) return;
       window.zapetteWaited = false;
       unmuteDailymotion(6);
@@ -188,6 +188,7 @@
   /**
    * Dailymotion now and then opens a live channel on its "offline" screen while the channel is on air. An opening
    * that works shows its ad or the live within five seconds; one that has shown neither loads its video again, once.
+   * One that waited on its poster is left alone: it needs a touch, and loading again would undo it.
    */
   function restartWhenStuck() {
     let started = false;
@@ -197,7 +198,7 @@
     setTimeout(() => {
       clearInterval(watch);
       dailymotionState().then(found => {
-        if (started || !found || hasStarted(found.state) || !found.state.videoId) return;
+        if (started || window.zapetteHadPoster || !found || hasStarted(found.state) || !found.state.videoId) return;
         found.player.loadContent({ video: found.state.videoId });
       }).catch(() => {});
     }, LATE_START_MS);
