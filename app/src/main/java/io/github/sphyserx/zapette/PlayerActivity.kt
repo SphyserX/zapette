@@ -216,7 +216,7 @@ class PlayerActivity : Activity() {
                     callback.onCustomViewHidden()
                     return
                 }
-                autoFullscreen.finish()
+                if (account == null) autoFullscreen.watchFullScreen(view) else autoFullscreen.finish()
                 if (account == null) LastChannel.set(this@PlayerActivity, channel.id)
                 customView = view
                 customViewCallback = callback
@@ -276,6 +276,7 @@ class PlayerActivity : Activity() {
 
     private fun exitFullscreen() {
         val view = customView ?: return
+        autoFullscreen.finish()
         screen.exitFullscreen(view)
         customView = null
         customViewCallback?.onCustomViewHidden()

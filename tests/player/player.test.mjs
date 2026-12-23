@@ -225,10 +225,11 @@ const CONSENT = 'https://consent.dailymotion.com/index.html';
 const dailymotionPage = (state, more = '') => `<script>
     window.loaded = [];
     window.state = Object.assign({ videoId: 'x1live', videoTime: 0, playerIsPlaying: false, adIsPlaying: false,
-      playerIsMuted: false }, ${JSON.stringify(state)});
+      playerIsMuted: false, playerIsStartScreen: false, playerIsPlaybackAllowed: true }, ${JSON.stringify(state)});
+    window.unmuted = 0;
     window.dailymotion = { getPlayer: () => Promise.resolve({
       getState: () => Promise.resolve(window.state),
-      setScaleMode() {}, setMute() {}, setVolume() {},
+      setScaleMode() {}, setMute(value) { if (!value) { window.unmuted++; window.state.playerIsMuted = false; } }, setVolume() {},
       loadContent: content => window.loaded.push(content),
     }) };
   </script>
@@ -252,6 +253,38 @@ stateTest('COOKIES', 'the consent notice of a Dailymotion video page is a frame'
     `<iframe src="${CONSENT}" style="position:fixed;inset:0;width:100%;height:100%"></iframe>`),
   { url: LIVE_PAGE, frames: FRAMES });
   await assertReports(page, 'COOKIES');
+});
+
+const REFUSED_START = { playerIsStartScreen: true, playerIsPlaybackAllowed: false };
+
+stateTest('POSTER', 'in full screen, a player that was refused its start waits for a touch, then gets its sound', async () => {
+  const page = await open(dailymotionPage(REFUSED_START), { frames: FRAMES });
+  await fullScreenFor(page, 100);
+  await look(page);
+  await sleep(50);
+  assert.equal(await look(page), 'POSTER');
+  // The touch starts it, without sound.
+  await page.evaluate(() => Object.assign(window.state,
+    { playerIsStartScreen: false, playerIsPlaybackAllowed: true, adIsPlaying: true, playerIsMuted: true }));
+  await look(page);
+  await sleep(50);
+  assert.equal(await look(page), 'FULL');
+  assert.equal(await page.evaluate(() => window.unmuted), 1);
+});
+
+stateTest('FULL', 'a player that is only slow to start is left alone', async () => {
+  const page = await open(dailymotionPage({}), { frames: FRAMES });
+  await fullScreenFor(page, 100);
+  await look(page);
+  await sleep(50);
+  assert.equal(await look(page), 'FULL');
+});
+
+stateTest('PLAYER', 'a Dailymotion video page whose start was refused, once no consent notice came', async () => {
+  const page = await open(dailymotionPage(REFUSED_START), { url: LIVE_PAGE, frames: FRAMES });
+  const seen = [];
+  for (let i = 0; i < 6; i++) { seen.push(await look(page)); await sleep(50); }
+  assert.deepEqual(seen, [...Array(5).fill('WAITING'), 'PLAYER']);
 });
 
 async function fullScreenFor(page, ms) {
