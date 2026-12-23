@@ -1,5 +1,6 @@
 package io.github.sphyserx.zapette
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.os.Build
 import android.view.View
@@ -39,6 +40,7 @@ fun Activity.applySystemBarPadding(view: View, extra: Int) {
  * Hides the system bars for a full-screen video, or brings them back. Under gesture navigation, Back works at the
  * first swipe although the bars are hidden. A swipe from the top or bottom shows them: see [hideSystemBarsAgain].
  */
+@SuppressLint("InlinedApi") // BEHAVIOR_DEFAULT is the same number as Android 11's BEHAVIOR_SHOW_BARS_BY_SWIPE
 fun Activity.setSystemBarsHidden(hidden: Boolean) {
     if (Build.VERSION.SDK_INT >= 30) {
         val controller = window.insetsController ?: return

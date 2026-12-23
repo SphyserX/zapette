@@ -9,7 +9,7 @@ chaîne, elle s'ouvre en plein écran.
 > ouvre leurs pages officielles, c'est tout. Les noms des chaînes appartiennent à leurs propriétaires.
 
 <p>
-  <img src="docs/accueil.png" width="260" alt="Accueil : une ligne par chaîne avec le programme en cours">
+  <img src="docs/accueil.png" width="260" alt="Accueil : la dernière chaîne regardée en haut, puis une ligne par chaîne avec le programme en cours">
   <img src="docs/comptes.png" width="260" alt="Écran Comptes : un bouton Se connecter par site">
 </p>
 
