@@ -22,6 +22,7 @@
   const LOGIN = /^(se connecter|s['’]inscrire|créer un compte)$/i;
   const START = /^lire la vidéo$/i;
   const DAILYMOTION_CONSENT = /^https:\/\/consent\.dailymotion\.com\//;
+  const LATE_START_MS = 12000;
 
   // ---- Reading the page
 
@@ -161,6 +162,24 @@
     return elements.some(e => e.tagName === 'IFRAME' && DAILYMOTION_CONSENT.test(e.src) && isLarge(e));
   }
 
+  /**
+   * Dailymotion now and then opens a live channel on its "offline" screen while the channel is on air. An opening
+   * that works shows its ad or the live within five seconds; one that has shown neither loads its video again, once.
+   */
+  function restartWhenStuck() {
+    let started = false;
+    const watch = setInterval(() => dailymotionState().then(found => {
+      if (found && hasStarted(found.state)) started = true;
+    }), 1000);
+    setTimeout(() => {
+      clearInterval(watch);
+      dailymotionState().then(found => {
+        if (started || !found || hasStarted(found.state) || !found.state.videoId) return;
+        found.player.loadContent({ video: found.state.videoId });
+      }).catch(() => {});
+    }, LATE_START_MS);
+  }
+
   // ---- Full screen
 
   /**
@@ -187,6 +206,7 @@
       setTimeout(() => fitScreen(media, player), 700);
     } else {
       unmuteDailymotion(6);
+      restartWhenStuck();
     }
     player.requestFullscreen().catch(() => {});
   }

@@ -254,6 +254,29 @@ stateTest('COOKIES', 'the consent notice of a Dailymotion video page is a frame'
   await assertReports(page, 'COOKIES');
 });
 
+async function fullScreenFor(page, ms) {
+  assert.equal(await look(page), 'PLAYER');
+  await tapCentre(page);
+  await fullScreen(page);
+  await sleep(ms);
+  return page.evaluate(() => window.loaded);
+}
+
+test('a Dailymotion player that never starts loads its video again, once', async () => {
+  const page = await open(dailymotionPage({}), { frames: FRAMES });
+  assert.deepEqual(await fullScreenFor(page, 10_000), []);
+  await sleep(18_000);
+  assert.deepEqual(await page.evaluate(() => window.loaded), [{ video: 'x1live' }]);
+});
+
+test('a Dailymotion player that started is left alone, even paused later', async () => {
+  const page = await open(dailymotionPage({ adIsPlaying: true }), { frames: FRAMES });
+  await fullScreenFor(page, 2_000);
+  await page.evaluate(() => { window.state.adIsPlaying = false; });
+  await sleep(14_000);
+  assert.deepEqual(await page.evaluate(() => window.loaded), []);
+});
+
 stateTest('WAITING', 'a large frame from an unknown address is not a player', async () => {
   const other = 'https://autre.test/embed';
   const page = await open(`<iframe src="${other}" style="width:100%;height:300px"></iframe>`,
