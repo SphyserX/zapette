@@ -48,6 +48,8 @@ class PlayerActivity : Activity() {
     private lateinit var screen: PlayerScreen
     private lateinit var autoFullscreen: AutoFullscreen
     private var account: Account? = null
+    private var wasSignedIn = false
+    private var justSignedIn = false
     private var mainFrameFailed = false
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
@@ -67,6 +69,7 @@ class PlayerActivity : Activity() {
         super.onCreate(savedInstanceState)
         account = Accounts.all.firstOrNull { it.domain == intent.getStringExtra(EXTRA_ACCOUNT) }
         channel = findChannel() ?: return finish()
+        wasSignedIn = account?.let { AccountStatus.get(this, it) } == true
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         screen = PlayerScreen(this, channel, account, onRetry = ::load)
         setContentView(screen)
@@ -111,7 +114,9 @@ class PlayerActivity : Activity() {
 
     private fun saveSignIn(site: Account, signedIn: Boolean) {
         AccountStatus.set(this, site, signedIn)
-        if (signedIn) screen.showSignedIn()
+        if (!signedIn) return
+        justSignedIn = !wasSignedIn
+        screen.showSignedIn()
     }
 
     /** Saves the session at once, so that it survives even if the app is killed. */
@@ -287,6 +292,8 @@ class PlayerActivity : Activity() {
             // A channel opens straight into full screen, so Back returns straight to the channel list.
             customView != null && account == null -> finish()
             customView != null -> exitFullscreen()
+            // After signing in, the page before is the empty form: back to the accounts instead.
+            account != null && justSignedIn -> finishAfterTransition()
             web.canGoBack() && !screen.isShowingError -> web.goBack()
             else -> finishAfterTransition()
         }
