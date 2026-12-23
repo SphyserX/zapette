@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "channels": [
     {
       "id": "tf1",
@@ -181,12 +181,12 @@
       "id": "cstar",
       "number": 17,
       "name": "CStar",
-      "url": "https://www.canalplus.com/chaines/cstar",
-      "mode": "external",
+      "url": "https://www.dailymotion.com/video/x5gv5v0",
+      "mode": "webview",
       "package": "com.canal.android.canal",
       "color": "#9D174D",
       "guide": "CStar.fr",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "t18",
@@ -202,8 +202,9 @@
       "id": "novo19",
       "number": 19,
       "name": "NOVO19",
-      "url": "https://novo19.ouest-france.fr/",
-      "mode": "external",
+      "url": "https://novo19.ouest-france.fr/player/novo19",
+      "mode": "webview",
+      "package": "com.ouestfrance.novoplus",
       "color": "#7E22CE",
       "guide": "NOVO19.fr",
       "enabled": true
@@ -223,12 +224,12 @@
       "id": "lequipe",
       "number": 21,
       "name": "L'Équipe",
-      "url": "https://www.lequipe.fr/tv/",
-      "mode": "external",
+      "url": "https://www.dailymotion.com/video/x2lefik",
+      "mode": "webview",
       "package": "lequipe.fr",
       "color": "#B91C1C",
       "guide": "LEquipe21.fr",
-      "enabled": false
+      "enabled": true
     },
     {
       "id": "6ter",

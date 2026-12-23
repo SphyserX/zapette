@@ -44,7 +44,7 @@ class ResumeTest {
     fun nothingToResumeOnAFirstStart() {
         val rows = home().window.decorView.all<ChannelRow>()
         assertEquals("tf1", rows.first().channel.id)
-        assertEquals(23, rows.size)
+        assertEquals(25, rows.size)
     }
 
     @Test
@@ -70,7 +70,7 @@ class ResumeTest {
         controller.resume()
         val rows = controller.get().window.decorView.all<ChannelRow>()
         assertEquals("m6", rows.first().channel.id)
-        assertEquals(24, rows.size)
+        assertEquals(26, rows.size)
     }
 
     @Test

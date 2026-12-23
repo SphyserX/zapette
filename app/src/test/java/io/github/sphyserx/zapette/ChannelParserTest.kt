@@ -35,7 +35,7 @@ class ChannelParserTest {
     fun embeddedFileIsValid() {
         val list = ChannelParser.parse(File("src/main/assets/channels.json").readText())
         assertEquals(25, list.channels.size)
-        assertEquals((1..25).toList().filter { it != 17 && it != 21 }, list.visible.map { it.number })
+        assertEquals((1..25).toList(), list.visible.map { it.number })
         assertTrue(list.channels.all { it.url.startsWith("https://") })
     }
 

@@ -142,7 +142,7 @@ async function assertReports(page, state) {
   const before = await page.content();
   assert.equal(await look(page, true), state, 'watchOnly');
   assert.equal(await page.content(), before, 'watchOnly changed the page');
-  assert.equal(await page.evaluate(() => window.teleStarts), undefined);
+  assert.equal(await page.evaluate(() => window.zapetteStarts), undefined);
   assert.equal(await look(page), state);
 }
 
@@ -214,6 +214,44 @@ stateTest('PLAYER', 'an embedded Dailymotion player, unmuted through the page AP
   await sleep(1300);
   assert.deepEqual(await page.evaluate(() => window.calls),
     [['scale', 'fit'], ['mute', false], ['volume', 1], ['scale', 'fit']]);
+});
+
+// ---- Dailymotion
+
+const LIVE_PAGE = 'https://www.dailymotion.com/video/x1live';
+const CONSENT = 'https://consent.dailymotion.com/index.html';
+
+/** A page whose Dailymotion API answers with `window.state`, and notes what it is asked to load. */
+const dailymotionPage = (state, more = '') => `<script>
+    window.loaded = [];
+    window.state = Object.assign({ videoId: 'x1live', videoTime: 0, playerIsPlaying: false, adIsPlaying: false,
+      playerIsMuted: false }, ${JSON.stringify(state)});
+    window.dailymotion = { getPlayer: () => Promise.resolve({
+      getState: () => Promise.resolve(window.state),
+      setScaleMode() {}, setMute() {}, setVolume() {},
+      loadContent: content => window.loaded.push(content),
+    }) };
+  </script>
+  <main><div class="player"><iframe id="frame" src="${DAILYMOTION}" allow="fullscreen"
+    style="width:100%;height:100%;border:0"></iframe></div></main>${more}`;
+const FRAMES = { [DAILYMOTION]: '<p>lecteur</p>', [CONSENT]: '<button>Accepter</button>' };
+
+stateTest('WAITING', 'a Dailymotion video page waits until its video or its ad plays', async () => {
+  const page = await open(dailymotionPage({}), { url: LIVE_PAGE, frames: FRAMES });
+  assert.equal(await look(page), 'WAITING');
+  await sleep(50);
+  assert.equal(await look(page), 'WAITING');
+  await page.evaluate(() => { window.state.adIsPlaying = true; });
+  await look(page);
+  await sleep(50);
+  assert.equal(await look(page), 'PLAYER');
+});
+
+stateTest('COOKIES', 'the consent notice of a Dailymotion video page is a frame', async () => {
+  const page = await open(dailymotionPage({},
+    `<iframe src="${CONSENT}" style="position:fixed;inset:0;width:100%;height:100%"></iframe>`),
+  { url: LIVE_PAGE, frames: FRAMES });
+  await assertReports(page, 'COOKIES');
 });
 
 stateTest('WAITING', 'a large frame from an unknown address is not a player', async () => {
@@ -350,6 +388,11 @@ stateTest('LOGIN', 'a sign-in button is visible', async () => {
 stateTest('LOGIN', 'a hidden sign-in button does not count', async () => {
   const page = await open('<button style="display:none">Se connecter</button>');
   await assertReports(page, 'WAITING');
+});
+
+stateTest('COOKIES', 'the notice of NOVO19', async () => {
+  const page = await open('<button>Accepter et fermer</button>');
+  await assertReports(page, 'COOKIES');
 });
 
 stateTest('COOKIES', 'a cookie notice comes before the sign-in button', async () => {

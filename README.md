@@ -53,9 +53,9 @@ ni statistiques, ni serveur. Le détail est dans [SECURITY.md](SECURITY.md).
 | france.tv | France 2, 3, 4, 5, LCP, franceinfo |
 | M6+ | M6, W9, Gulli, 6ter |
 | RMC+ | RMC Story, RMC Découverte, RMC Life |
-| Aucun | Arte, BFMTV, CNEWS, T18 |
+| Aucun | Arte, BFMTV, CNEWS, CStar, T18, NOVO19, L'Équipe |
 
-NOVO19 s'ouvre dans son site ou son appli. CStar et L'Équipe ne sont pas encore proposées.
+CStar et L'Équipe s'ouvrent sur la page de leur direct chez Dailymotion, tenue par la chaîne.
 
 ## En cas de problème
 

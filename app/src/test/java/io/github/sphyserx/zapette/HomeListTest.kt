@@ -73,7 +73,7 @@ class HomeListTest {
         layout(root)
 
         assertEquals("TF1 bis", root.names().first())
-        assertEquals(23, root.names().size)
+        assertEquals(25, root.names().size)
         assertEquals(700, scroll.scrollY)
         val banner = root.all<UpdateBanner>().single()
         assertEquals(View.VISIBLE, banner.visibility)

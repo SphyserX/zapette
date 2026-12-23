@@ -18,9 +18,10 @@
 (function (watchOnly) {
   const MAX_STARTS = 3;
   const EMBEDDED_PLAYERS = /^https:\/\/(([a-z0-9-]+\.)*dailymotion\.com|([a-z0-9-]+-)?player\.[a-z0-9.-]+)\//;
-  const COOKIES = /^(tout accepter|accepter|j['’]accepte)( →)?$/i;
+  const COOKIES = /^(tout accepter|accepter|accepter et fermer|j['’]accepte)( →)?$/i;
   const LOGIN = /^(se connecter|s['’]inscrire|créer un compte)$/i;
   const START = /^lire la vidéo$/i;
+  const DAILYMOTION_CONSENT = /^https:\/\/consent\.dailymotion\.com\//;
 
   // ---- Reading the page
 
@@ -95,7 +96,7 @@
   function findMedia(elements) {
     const large = elements.filter(isLarge).sort((a, b) => area(b) - area(a));
     return large.find(e => e.tagName === 'VIDEO' ? isPlaying(e) : e.tagName === 'IFRAME' && EMBEDDED_PLAYERS.test(e.src)) ||
-      (window.teleStarts && large.find(e => e.tagName === 'VIDEO'));
+      (window.zapetteStarts && large.find(e => e.tagName === 'VIDEO'));
   }
 
   /**
@@ -133,6 +134,33 @@
     return !front || !(isInside(front, player) || isInside(player, front));
   }
 
+  // ---- Dailymotion, through the API it offers to the page around its player
+
+  /** The state of the page's Dailymotion player, or null. */
+  function dailymotionState() {
+    if (!window.dailymotion || !window.dailymotion.getPlayer) return Promise.resolve(null);
+    return window.dailymotion.getPlayer()
+      .then(player => player.getState().then(state => ({ player, state })))
+      .catch(() => null);
+  }
+
+  function hasStarted(state) {
+    return state.playerIsPlaying || state.adIsPlaying || state.videoTime > 0;
+  }
+
+  /**
+   * On Dailymotion's own site the consent notice is a frame that comes after the player, and full screen would hide
+   * it: a player there only counts once it plays. The answer comes from the previous look at the page.
+   */
+  function dailymotionPlays() {
+    dailymotionState().then(found => { window.zapettePlays = !!found && hasStarted(found.state); });
+    return !!window.zapettePlays;
+  }
+
+  function hasConsentFrame(elements) {
+    return elements.some(e => e.tagName === 'IFRAME' && DAILYMOTION_CONSENT.test(e.src) && isLarge(e));
+  }
+
   // ---- Full screen
 
   /**
@@ -168,16 +196,15 @@
    * on, so a later choice by the viewer is kept.
    */
   function unmuteDailymotion(tries) {
-    if (!tries || !window.dailymotion || !window.dailymotion.getPlayer) return;
-    window.dailymotion.getPlayer()
-      .then(player => player.getState().then(state => {
-        player.setScaleMode('fit');
-        if (!state.playerIsMuted) return;
-        player.setMute(false);
-        player.setVolume(1);
-        setTimeout(() => unmuteDailymotion(tries - 1), 1000);
-      }))
-      .catch(() => {});
+    if (!tries) return;
+    dailymotionState().then(found => {
+      if (!found) return;
+      found.player.setScaleMode('fit');
+      if (!found.state.playerIsMuted) return;
+      found.player.setMute(false);
+      found.player.setVolume(1);
+      setTimeout(() => unmuteDailymotion(tries - 1), 1000);
+    }).catch(() => {});
   }
 
   /**
@@ -219,12 +246,16 @@
   const start = startButton(elements);
   if (start) {
     // Choosing the channel was already choosing to watch it.
-    window.teleStarts = window.teleStarts || 0;
-    if (!watchOnly && window.teleStarts < MAX_STARTS) {
-      window.teleStarts++;
+    window.zapetteStarts = window.zapetteStarts || 0;
+    if (!watchOnly && window.zapetteStarts < MAX_STARTS) {
+      window.zapetteStarts++;
       start.click();
     }
     return 'START';
+  }
+
+  if (location.hostname === 'www.dailymotion.com' && !dailymotionPlays()) {
+    return hasConsentFrame(elements) ? 'COOKIES' : 'WAITING';
   }
 
   const media = findMedia(elements);
