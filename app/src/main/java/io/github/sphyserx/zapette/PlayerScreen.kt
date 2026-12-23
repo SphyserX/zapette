@@ -40,6 +40,7 @@ class PlayerScreen(
     private val fullscreen = FrameLayout(activity).apply {
         setBackgroundColor(Color.BLACK)
         visibility = View.GONE
+        activity.hideSystemBarsAgain(this)
     }
 
     init {

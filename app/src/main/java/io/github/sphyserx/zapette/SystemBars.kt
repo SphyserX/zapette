@@ -35,13 +35,16 @@ fun Activity.applySystemBarPadding(view: View, extra: Int) {
     }
 }
 
-/** Hides the system bars for a full-screen video, or brings them back. A swipe shows them for a moment. */
+/**
+ * Hides the system bars for a full-screen video, or brings them back. Under gesture navigation, Back works at the
+ * first swipe although the bars are hidden. A swipe from the top or bottom shows them: see [hideSystemBarsAgain].
+ */
 fun Activity.setSystemBarsHidden(hidden: Boolean) {
     if (Build.VERSION.SDK_INT >= 30) {
         val controller = window.insetsController ?: return
         if (hidden) {
             controller.hide(WindowInsets.Type.systemBars())
-            controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_DEFAULT
         } else {
             controller.show(WindowInsets.Type.systemBars())
         }
@@ -50,6 +53,20 @@ fun Activity.setSystemBarsHidden(hidden: Boolean) {
         window.decorView.systemUiVisibility = if (hidden) LEGACY_IMMERSIVE else LEGACY_EDGE_TO_EDGE
     }
 }
+
+/** Hides the bars again a moment after a swipe brought them over [video]. Older versions do it by themselves. */
+fun Activity.hideSystemBarsAgain(video: View) {
+    if (Build.VERSION.SDK_INT < 30) return
+    val hide = Runnable { if (video.isShown) setSystemBarsHidden(true) }
+    video.setOnApplyWindowInsetsListener { _, insets ->
+        video.removeCallbacks(hide)
+        val shown = insets.isVisible(WindowInsets.Type.statusBars()) || insets.isVisible(WindowInsets.Type.navigationBars())
+        if (shown) video.postDelayed(hide, BARS_SHOWN_MS)
+        insets
+    }
+}
+
+private const val BARS_SHOWN_MS = 3000L
 
 // Before Android 11, the same two layouts are written as view flags.
 @Suppress("DEPRECATION")
