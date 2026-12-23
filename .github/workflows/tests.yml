@@ -39,6 +39,26 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  player:
+    name: Tests du script de lecteur
+    # Playwright 1.56 ne prend pas en charge Ubuntu 26.04.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: tests/player
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm test
+
   device:
     name: Tests sur émulateur Android
     needs: build
@@ -67,7 +87,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim
-          script: sh gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=fr.tele.app.AutoFullscreenDeviceTest,fr.tele.app.PlayerDeviceTest
+          script: sh gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.notClass=io.github.sphyserx.zapette.AutoFullscreenDeviceTest,io.github.sphyserx.zapette.PlayerDeviceTest
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

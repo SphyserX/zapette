@@ -9,6 +9,9 @@ local.properties
 *.iml
 .DS_Store
 
+# Player script tests
+node_modules
+
 # Signing: never commit
 keystore/
 keystore.properties

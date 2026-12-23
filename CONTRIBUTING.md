@@ -5,7 +5,7 @@ Pour un changement important, ouvrez d'abord une issue : on se met d'accord avan
 
 ## Les limites du projet
 
-Télé ouvre les pages officielles des chaînes, rien d'autre. Une proposition est refusée si elle :
+Zapette ouvre les pages officielles des chaînes, rien d'autre. Une proposition est refusée si elle :
 
 - extrait ou rediffuse un flux vidéo ;
 - contourne un DRM, un compte obligatoire ou une restriction de pays ;
@@ -20,7 +20,7 @@ L'appli s'adresse à quelqu'un qui n'est pas à l'aise avec la technique : un é
 
 ## Mettre le projet en route
 
-Il faut un JDK 17 ou 21 et le SDK Android (platform 35, build-tools 35.0.0).
+Il faut un JDK 17 ou 21 et le SDK Android (platform 37, build-tools 36.0.0).
 
 ```sh
 git clone https://github.com/SphyserX/zapette.git
@@ -39,10 +39,22 @@ sh gradlew testDebugUnitTest lintDebug      # sans appareil
 sh gradlew connectedDebugAndroidTest        # avec un appareil ou un émulateur
 ```
 
+Le script qui tourne dans les pages des chaînes (`app/src/main/assets/player.js`) se teste à part, dans Chromium, sur des
+pages d'exemple, sans appareil et sans contacter les sites. Il faut Node 22 ou plus récent :
+
+```sh
+cd tests/player
+npm ci
+npx playwright install chromium              # la première fois
+npm test
+```
+
+Chaque état listé en tête de `player.js` doit avoir au moins un cas.
+
 Les tests JVM simulent Android : ils ne prouvent rien sur la lecture d'une chaîne. Un changement du lecteur
 (`PlayerActivity`, `AutoFullscreen`, `player.js`) s'essaie sur un appareil, avec au moins une chaîne de chaque site.
 
-GitHub relance la compilation, le lint et les tests sur chaque proposition, sauf ceux qui ouvrent de vraies pages :
+GitHub relance la compilation, le lint et les tests, dont ceux du script, sur chaque proposition, sauf ceux qui ouvrent de vraies pages :
 `PlayerDeviceTest` et `AutoFullscreenDeviceTest`. Lancez-les vous-même si vous touchez au lecteur, depuis une connexion en
 France, sur un appareil ou un émulateur avec accélération graphique.
 
@@ -51,7 +63,9 @@ France, sur un appareil ou un émulateur avec accélération graphique.
 | Fichier | Rôle |
 |---|---|
 | `app/src/main/assets/channels.json` | les chaînes : adresse, couleur, guide |
-| `MainActivity`, `ChannelRow` | l'accueil |
+| `ChannelStore`, `Channel` | la lecture de cette liste, dans l'appli puis sur la branche `main` |
+| `AppConfig` | les adresses et les délais |
+| `MainActivity`, `ChannelRow`, `LastChannel` | l'accueil et la dernière chaîne regardée |
 | `Guide`, `Previews` | les programmes et leurs images |
 | `PlayerActivity`, `PlayerScreen` | la page d'une chaîne et ce qui l'entoure |
 | `AutoFullscreen`, `assets/player.js` | le plein écran : ce que voit l'appli, ce qui se passe dans la page |

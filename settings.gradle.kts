@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Tele"
+rootProject.name = "Zapette"
 include(":app")

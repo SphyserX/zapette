@@ -1,6 +1,6 @@
 /*
  * Runs in a channel's page. Finds the page's own player, tells the app what the page is showing, and
- * prepares full screen. Called about once a second by AutoFullscreen until full screen is reached.
+ * prepares full screen. Called about once a second by AutoFullscreen, and for a moment in full screen too.
  *
  * Returns the name of a PageState:
  *   PLAYER      the player is there and nothing covers it: the app may send its tap
@@ -10,6 +10,7 @@
  *   REFUSED     M6+ will not play in this version of the browser
  *   LOGIN       a sign-in button is visible
  *   COOKIES     a cookie notice is visible
+ *   POSTER      in full screen, a Dailymotion player waits on its poster: the app may send its tap
  *   FULL        already in full screen
  *   WAITING     nothing yet
  *
@@ -18,9 +19,12 @@
 (function (watchOnly) {
   const MAX_STARTS = 3;
   const EMBEDDED_PLAYERS = /^https:\/\/(([a-z0-9-]+\.)*dailymotion\.com|([a-z0-9-]+-)?player\.[a-z0-9.-]+)\//;
-  const COOKIES = /^(tout accepter|accepter|j['’]accepte)( →)?$/i;
+  const COOKIES = /^(tout accepter|accepter|accepter et fermer|j['’]accepte)( →)?$/i;
   const LOGIN = /^(se connecter|s['’]inscrire|créer un compte)$/i;
   const START = /^lire la vidéo$/i;
+  const DAILYMOTION_CONSENT = /^https:\/\/consent\.dailymotion\.com\//;
+  const LATE_START_MS = 12000;
+  const POSTER_LOOKS = 5;
 
   // ---- Reading the page
 
@@ -95,7 +99,7 @@
   function findMedia(elements) {
     const large = elements.filter(isLarge).sort((a, b) => area(b) - area(a));
     return large.find(e => e.tagName === 'VIDEO' ? isPlaying(e) : e.tagName === 'IFRAME' && EMBEDDED_PLAYERS.test(e.src)) ||
-      (window.teleStarts && large.find(e => e.tagName === 'VIDEO'));
+      (window.zapetteStarts && large.find(e => e.tagName === 'VIDEO'));
   }
 
   /**
@@ -116,10 +120,88 @@
     return player;
   }
 
+  /** The element in front at that point, inside shadow roots too: the document alone answers with their host. */
+  function frontElement(x, y) {
+    let front = document.elementFromPoint(x, y);
+    while (front && front.shadowRoot) {
+      const inner = front.shadowRoot.elementFromPoint(x, y);
+      if (!inner || inner === front) break;
+      front = inner;
+    }
+    return front;
+  }
+
   function isCovered(media, player) {
     const { left, top, width, height } = media.getBoundingClientRect();
-    const front = document.elementFromPoint(left + width / 2, top + height / 2);
+    const front = frontElement(left + width / 2, top + height / 2);
     return !front || !(isInside(front, player) || isInside(player, front));
+  }
+
+  // ---- Dailymotion, through the API it offers to the page around its player
+
+  /** The state of the page's Dailymotion player, or null. */
+  function dailymotionState() {
+    if (!window.dailymotion || !window.dailymotion.getPlayer) return Promise.resolve(null);
+    return window.dailymotion.getPlayer()
+      .then(player => player.getState().then(state => ({ player, state })))
+      .catch(() => null);
+  }
+
+  function hasStarted(state) {
+    return state.playerIsPlaying || state.adIsPlaying || state.videoTime > 0;
+  }
+
+  /** The device refused to start the video by itself: the player shows its poster and a button, until a touch. */
+  function showsPoster(state) {
+    return state.playerIsStartScreen && !state.playerIsPlaybackAllowed;
+  }
+
+  /**
+   * On Dailymotion's own site the consent notice is a frame that comes after the player, and full screen would hide
+   * it: a player there only counts once it plays, or once its poster stayed for a while without a notice. The answer
+   * comes from the previous look at the page.
+   */
+  function dailymotionPlays(elements) {
+    dailymotionState().then(found => {
+      window.zapettePlays = !!found && hasStarted(found.state);
+      window.zapettePosters = found && showsPoster(found.state) ? (window.zapettePosters || 0) + 1 : 0;
+    });
+    return window.zapettePlays || (window.zapettePosters >= POSTER_LOOKS && !hasConsentFrame(elements));
+  }
+
+  /** In full screen: is the player waiting on its poster? Once touched it starts muted, so its sound comes back. */
+  function fullScreenState() {
+    dailymotionState().then(found => {
+      window.zapettePoster = !!found && showsPoster(found.state);
+      if (window.zapettePoster) window.zapetteWaited = window.zapetteHadPoster = true;
+      if (!window.zapetteWaited || !found || !hasStarted(found.state)) return;
+      window.zapetteWaited = false;
+      unmuteDailymotion(6);
+    });
+    return window.zapettePoster ? 'POSTER' : 'FULL';
+  }
+
+  function hasConsentFrame(elements) {
+    return elements.some(e => e.tagName === 'IFRAME' && DAILYMOTION_CONSENT.test(e.src) && isLarge(e));
+  }
+
+  /**
+   * Dailymotion now and then opens a live channel on its "offline" screen while the channel is on air. An opening
+   * that works shows its ad or the live within five seconds; one that has shown neither loads its video again, once.
+   * One that waited on its poster is left alone: it needs a touch, and loading again would undo it.
+   */
+  function restartWhenStuck() {
+    let started = false;
+    const watch = setInterval(() => dailymotionState().then(found => {
+      if (found && hasStarted(found.state)) started = true;
+    }), 1000);
+    setTimeout(() => {
+      clearInterval(watch);
+      dailymotionState().then(found => {
+        if (started || window.zapetteHadPoster || !found || hasStarted(found.state) || !found.state.videoId) return;
+        found.player.loadContent({ video: found.state.videoId });
+      }).catch(() => {});
+    }, LATE_START_MS);
   }
 
   // ---- Full screen
@@ -148,6 +230,7 @@
       setTimeout(() => fitScreen(media, player), 700);
     } else {
       unmuteDailymotion(6);
+      restartWhenStuck();
     }
     player.requestFullscreen().catch(() => {});
   }
@@ -157,16 +240,15 @@
    * on, so a later choice by the viewer is kept.
    */
   function unmuteDailymotion(tries) {
-    if (!tries || !window.dailymotion || !window.dailymotion.getPlayer) return;
-    window.dailymotion.getPlayer()
-      .then(player => player.getState().then(state => {
-        player.setScaleMode('fit');
-        if (!state.playerIsMuted) return;
-        player.setMute(false);
-        player.setVolume(1);
-        setTimeout(() => unmuteDailymotion(tries - 1), 1000);
-      }))
-      .catch(() => {});
+    if (!tries) return;
+    dailymotionState().then(found => {
+      if (!found) return;
+      found.player.setScaleMode('fit');
+      if (!found.state.playerIsMuted) return;
+      found.player.setMute(false);
+      found.player.setVolume(1);
+      setTimeout(() => unmuteDailymotion(tries - 1), 1000);
+    }).catch(() => {});
   }
 
   /**
@@ -200,7 +282,7 @@
 
   // ---- One look at the page
 
-  if (document.fullscreenElement) return 'FULL';
+  if (document.fullscreenElement) return watchOnly ? 'FULL' : fullScreenState();
   const message = pageMessage();
   if (message) return message;
 
@@ -208,12 +290,16 @@
   const start = startButton(elements);
   if (start) {
     // Choosing the channel was already choosing to watch it.
-    window.teleStarts = window.teleStarts || 0;
-    if (!watchOnly && window.teleStarts < MAX_STARTS) {
-      window.teleStarts++;
+    window.zapetteStarts = window.zapetteStarts || 0;
+    if (!watchOnly && window.zapetteStarts < MAX_STARTS) {
+      window.zapetteStarts++;
       start.click();
     }
     return 'START';
+  }
+
+  if (location.hostname === 'www.dailymotion.com' && !dailymotionPlays(elements)) {
+    return hasConsentFrame(elements) ? 'COOKIES' : 'WAITING';
   }
 
   const media = findMedia(elements);
